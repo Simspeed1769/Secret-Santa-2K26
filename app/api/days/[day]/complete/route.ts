@@ -2,6 +2,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { adminDb } from '@/lib/firebase/admin';
 import { getServerClock, isUnlocked } from '@/lib/server/advent';
 import { getSessionUser, unauthorized } from '@/lib/server/auth';
+import { recalculer } from '@/lib/server/progression';
 
 /** Enregistrement de la progression. Le score vient du client, donc il est borné :
  *  une case ne vaut jamais plus de 100 points, quoi qu'envoie le navigateur. */
@@ -41,6 +42,8 @@ export async function POST(
     .collection('progress')
     .doc(String(day))
     .set({ day, completedAt: FieldValue.serverTimestamp(), score }, { merge: true });
+
+  await recalculer(user.uid, clock.currentDay);
 
   return Response.json({ ok: true, day, score }, { headers: { 'Cache-Control': 'no-store' } });
 }

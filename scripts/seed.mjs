@@ -24,11 +24,11 @@ if (!PROJECT_ID.startsWith('demo-') && process.env.SEED_ALLOW_PROD !== '1') {
 }
 
 const USERS = [
-  { email: 'alice@forsides.com', displayName: 'Alice Rousseau', entity: 'FR' },
-  { email: 'bob@forsides.com', displayName: 'Bob Lemaire', entity: 'BE' },
-  { email: 'chloe@forsides.com', displayName: 'Chloé Nguyen', entity: 'LU' },
-  { email: 'david@forsides.com', displayName: 'David Traoré', entity: 'AF' },
-  { email: 'eve@forsides.com', displayName: 'Eve Dubois', entity: 'FR' },
+  { email: 'alice@forsides.com', displayName: 'Alice Rousseau', entity: 'FR', equipe: 'Actuariat Paris', admin: true },
+  { email: 'bob@forsides.com', displayName: 'Bob Lemaire', entity: 'BE', equipe: 'Bruxelles' },
+  { email: 'chloe@forsides.com', displayName: 'Chloé Nguyen', entity: 'LU', equipe: 'Luxembourg' },
+  { email: 'david@forsides.com', displayName: 'David Traoré', entity: 'AF', equipe: 'Abidjan' },
+  { email: 'eve@forsides.com', displayName: 'Eve Dubois', entity: 'FR', equipe: 'Actuariat Paris' },
 ];
 
 const PASSWORD = 'noel2026';
@@ -321,11 +321,15 @@ async function main() {
       uid = created.uid;
     }
 
+    // L'administration passe par une revendication signée dans le jeton, jamais
+    // par un champ Firestore que le client pourrait lire et croire modifiable.
+    await auth.setCustomUserClaims(uid, user.admin ? { admin: true } : {});
+
     await db.collection('users').doc(uid).set(
-      { displayName: user.displayName, entity: user.entity },
+      { displayName: user.displayName, entity: user.entity, equipe: user.equipe },
       { merge: true },
     );
-    console.log(`  utilisateur  ${user.email}  (${uid})`);
+    console.log(`  utilisateur  ${user.email.padEnd(22)} ${user.equipe}${user.admin ? '  · administrateur' : ''}`);
   }
 
   const batch = db.batch();

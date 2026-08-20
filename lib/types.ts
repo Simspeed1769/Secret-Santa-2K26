@@ -87,4 +87,49 @@ export interface DayContent {
 export interface UserProfile {
   displayName: string;
   entity: 'FR' | 'BE' | 'LU' | 'AF';
+  /** L'équipe du classement collectif. À défaut, l'entité fait office d'équipe. */
+  equipe?: string;
+}
+
+/* ------------------------------------------------- progression et classement --- */
+
+/** Ce que `GET /api/progression` renvoie : la vue d'un joueur sur lui-même. */
+export interface ProgressionPersonnelle {
+  total: number;
+  portes: number;
+  serie: number;
+  meilleureSerie: number;
+  badges: string[];
+  equipe: string;
+  /** Rang individuel, 1 = premier. `null` si le joueur n'a encore rien validé. */
+  rang: number | null;
+  participants: number;
+  rangEquipe: number | null;
+  equipes: number;
+}
+
+export interface LigneClassement {
+  rang: number;
+  displayName: string;
+  equipe: string;
+  total: number;
+  portes: number;
+  serie: number;
+  /** Vrai pour la ligne du joueur qui consulte : c'est ce qui permet de la surligner. */
+  moi: boolean;
+}
+
+export interface LigneEquipe {
+  rang: number;
+  equipe: string;
+  total: number;
+  /** Moyenne par membre — sans elle, la plus grosse équipe gagne toujours. */
+  moyenne: number;
+  membres: number;
+  moi: boolean;
+}
+
+export interface Classement {
+  individuel: LigneClassement[];
+  equipes: LigneEquipe[];
 }

@@ -4,12 +4,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import Door from '@/components/calendar/Door';
 import DoorSheet from '@/components/calendar/DoorSheet';
+import ProgressionSheet from '@/components/progression/ProgressionSheet';
 import { computeTrail, litPath } from '@/components/calendar/trail';
 import Colonne from '@/components/ui/Colonne';
 import { useAuth } from '@/components/auth/AuthProvider';
 import { useAudio } from '@/lib/audio/AudioProvider';
 import { apiFetch } from '@/lib/firebase/client';
-import { EASE } from '@/lib/motion';
+import { EASE, SPRING } from '@/lib/motion';
 import { ancrerJourCourant, passageSiPalier } from '@/lib/sleigh';
 import type { CalendarState, DayContent } from '@/lib/types';
 
@@ -30,6 +31,7 @@ export default function Calendar() {
   const [jourOuvert, setJourOuvert] = useState<number | null>(null);
   const [contenu, setContenu] = useState<DayContent | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
+  const [parcoursOuvert, setParcours] = useState(false);
 
   const conteneur = useRef<HTMLDivElement>(null);
   const centreFait = useRef(false);
@@ -177,6 +179,19 @@ export default function Calendar() {
                 se déconnecter
               </button>
             </p>
+
+            <motion.button
+              type="button"
+              onClick={() => setParcours(true)}
+              whileTap={{ scale: 0.97 }}
+              transition={SPRING.micro}
+              className="verre mt-4 flex min-h-[44px] items-center gap-2 rounded-full px-4 text-[13px] text-neige"
+            >
+              <svg viewBox="0 0 24 24" className="h-4 w-4 text-or" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round">
+                <path d="M4 19h16M7 19v-7M12 19V6M17 19v-10" />
+              </svg>
+              Votre parcours
+            </motion.button>
           </motion.div>
         </Colonne>
 
@@ -250,6 +265,10 @@ export default function Calendar() {
             })}
         </div>
       </div>
+
+      <AnimatePresence>
+        {parcoursOuvert && <ProgressionSheet key="parcours" onClose={() => setParcours(false)} />}
+      </AnimatePresence>
 
       <AnimatePresence>
         {jourOuvert !== null && (

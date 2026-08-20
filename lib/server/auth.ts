@@ -8,6 +8,9 @@ import { adminAuth } from '@/lib/firebase/admin';
 export interface SessionUser {
   uid: string;
   email: string | null;
+  /** Revendication personnalisée posée par le script de seed ou par la console Firebase.
+   *  Elle vit dans le jeton, donc elle est signée : le client ne peut pas se l'attribuer. */
+  admin: boolean;
 }
 
 export async function getSessionUser(request: Request): Promise<SessionUser | null> {
@@ -19,7 +22,7 @@ export async function getSessionUser(request: Request): Promise<SessionUser | nu
 
   try {
     const decoded = await adminAuth().verifyIdToken(token);
-    return { uid: decoded.uid, email: decoded.email ?? null };
+    return { uid: decoded.uid, email: decoded.email ?? null, admin: decoded.admin === true };
   } catch {
     // Jeton expiré, malformé ou signé par un autre projet : traité comme une absence de session.
     return null;
@@ -28,4 +31,10 @@ export async function getSessionUser(request: Request): Promise<SessionUser | nu
 
 export function unauthorized(): Response {
   return Response.json({ error: 'unauthenticated' }, { status: 401 });
+}
+
+/** Réponse d'une route réservée aux administrateurs.
+ *  404 plutôt que 403 : on ne confirme pas l'existence d'une porte qu'on ne peut pas ouvrir. */
+export function interdit(): Response {
+  return new Response(null, { status: 404 });
 }

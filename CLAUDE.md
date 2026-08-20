@@ -246,6 +246,39 @@ export interface GameProps {
 - Un jeu hérite du design system : mêmes tokens, mêmes springs, mêmes cibles ≥ 64 px, même respect
   de `reducedMotion` et de `muted`. Il n'invente pas sa propre palette.
 
+## Points, séries, badges, classements
+
+Le principe : **le serveur seul décide**, et il décide à l'écriture.
+
+- `lib/server/progression.ts` — recalcule l'agrégat d'un joueur après chaque validation
+  et l'écrit dans `scores/{uid}`. Le classement n'est plus qu'une lecture de collection
+  triée : à soixante-dix joueurs et vingt-quatre jours, le calculer à la lecture ferait
+  plus de mille six cents lectures par affichage.
+- **La série tolère un jour de retard.** Tant qu'on n'a pas ouvert la case du jour, la
+  série d'hier tient. Sans cette tolérance, elle casserait chaque matin au réveil.
+- **Les équipes se classent à la moyenne par membre**, jamais au total : sinon la plus
+  nombreuse gagne quoi qu'elle fasse.
+- **À égalité de points, celui qui a ouvert le moins de portes passe devant** — il a été
+  plus juste, pas seulement plus assidu.
+- Les badges (`lib/badges.ts`) sont recalculés entièrement à chaque fois, jamais
+  accumulés : un historique de badges est un historique à réparer. Leur libellé doit
+  décrire **exactement** ce que le code vérifie.
+- `scores/{uid}` est fermé au client par les règles Firestore, comme `days`.
+
+## L'administration
+
+`/admin` et `app/api/admin/days` — saisie des vingt-quatre contenus sans toucher au code.
+
+- L'accès tient à une **revendication signée** dans le jeton (`admin: true`), posée par
+  le seed ou la console Firebase. Jamais un champ Firestore que le client pourrait croire
+  modifiable.
+- La route répond **404**, pas 403, aux non-administrateurs : on ne confirme pas
+  l'existence d'une porte qu'on ne peut pas ouvrir.
+- C'est le **seul** endroit qui renvoie les payloads complets, solutions comprises —
+  celui qui écrit les questions doit forcément voir les réponses.
+- Aucune notion de date : on prépare le 24 décembre au mois de novembre. Les verrous
+  restent l'affaire des routes de jeu.
+
 ## Les skills du projet
 
 Quatre skills vivent dans `.claude/skills/` et voyagent avec le dépôt. Elles encodent des

@@ -2,6 +2,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { adminDb } from '@/lib/firebase/admin';
 import { getServerClock, isUnlocked } from '@/lib/server/advent';
 import { getSessionUser, unauthorized } from '@/lib/server/auth';
+import { recalculer } from '@/lib/server/progression';
 import type { DayDoc, QuizPayload, QuizVerdict } from '@/lib/types';
 
 /** Correction d'un quiz.
@@ -73,6 +74,8 @@ export async function POST(
       { merge: true },
     );
   }
+
+  if (!dejaRepondu) await recalculer(user.uid, clock.currentDay);
 
   const verdict: QuizVerdict = {
     correct,

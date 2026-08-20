@@ -38,6 +38,9 @@ démarrer (émulateurs éteints, serveur absent).
 - Un choix hors bornes est rejeté ; une correction sur un jour futur est refusée.
 - Un score de 999 envoyé par le client est ramené à 100.
 - Les réponses `/api` portent `no-store`.
+- La saisie des contenus (`/api/admin/days`) s'ouvre à un administrateur et répond **404**
+  à tous les autres, en lecture comme en écriture.
+- Le classement et la progression sont fermés sans jeton.
 - Le bundle client de production ne contient ni comptes de test, ni panneau de dev, ni
   solutions, ni clé privée de compte de service.
 

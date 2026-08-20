@@ -170,6 +170,32 @@ Le système de fichiers de Vercel est sensible à la casse : le logo est `/Logo.
 
 ---
 
+## Progression et classements
+
+- `GET /api/progression` — points, série, meilleure série, badges, rang individuel et
+  rang d'équipe.
+- `GET /api/classement` — les cinquante premiers, plus la ligne du joueur s'il est
+  au-delà ; et le classement des équipes, **à la moyenne par membre**.
+- L'écran vit dans une feuille à trois onglets, ouverte depuis « Votre parcours » en tête
+  de calendrier.
+
+```bash
+npm run demo    # peuple des scores de démonstration pour les cinq comptes seedés
+```
+
+## Administration des contenus
+
+`/admin`, réservé aux comptes portant la revendication `admin` dans leur jeton. Le seed
+la pose sur `alice@forsides.com`. En production :
+
+```js
+// une fois, depuis un script Node avec le SDK Admin
+await getAuth().setCustomUserClaims(uid, { admin: true });
+```
+
+La page répond « Page introuvable » à tous les autres. On y saisit type, textes, réponses
+et module de jeu pour chacune des vingt-quatre cases, une par une.
+
 ## Ajouter un jeu
 
 Le contrat du moteur est dans CLAUDE.md : **quatre entrées, un score**. Un jeu ne connaît

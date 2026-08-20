@@ -16,6 +16,9 @@ const BASE = process.env.BASE ?? 'http://localhost:3000';
 const AUTH =
   'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=demo-api-key';
 const COMPTE = { email: 'david@forsides.com', password: 'noel2026' };
+/** Un compte porteur de la revendication d'administrateur, pour vérifier que la
+ *  porte s'ouvre bien à ceux qui ont la clé — et à eux seuls. */
+const ADMIN = { email: 'alice@forsides.com', password: 'noel2026' };
 
 /** Date simulée : un 20 décembre place 20 dans le passé et 23 dans le futur. */
 const COOKIE = 'dev_date=2026-12-20';
@@ -26,11 +29,11 @@ const JOUR_FUTUR = 23;
 const resultats = [];
 const note = (quoi, ok, detail) => resultats.push({ quoi, ok, detail });
 
-async function jeton() {
+async function jeton(compte = COMPTE) {
   const r = await fetch(AUTH, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ...COMPTE, returnSecureToken: true }),
+    body: JSON.stringify({ ...compte, returnSecureToken: true }),
   });
   if (!r.ok) throw new Error(`émulateur Auth injoignable (${r.status})`);
   return (await r.json()).idToken;
@@ -146,6 +149,32 @@ async function main() {
 
   const cache = quiz.headers.get('cache-control') ?? '';
   note('en-têtes no-store sur /api', /no-store/.test(cache), cache || 'absent');
+
+  /* --------------------------------------------- administration et classement --- */
+
+  const admin = await jeton(ADMIN);
+  const enAdmin = { Authorization: `Bearer ${admin}` };
+
+  const adminOuvert = await fetch(`${BASE}/api/admin/days`, { headers: enAdmin });
+  note("l'administrateur accède à la saisie", adminOuvert.status === 200, `HTTP ${adminOuvert.status}`);
+
+  const adminFerme = await fetch(`${BASE}/api/admin/days`, {
+    headers: { Authorization: auth.Authorization },
+  });
+  note('saisie fermée à un joueur ordinaire', adminFerme.status === 404, `HTTP ${adminFerme.status}`);
+
+  const adminEcriture = await fetch(`${BASE}/api/admin/days`, {
+    method: 'PUT',
+    headers: { Authorization: auth.Authorization, ...json },
+    body: JSON.stringify({ day: 1, type: 'info', payload: { title: 'x', body: 'x' } }),
+  });
+  note('écriture de contenu refusée à un joueur ordinaire', adminEcriture.status === 404, `HTTP ${adminEcriture.status}`);
+
+  const classementSansJeton = await fetch(`${BASE}/api/classement`);
+  note('classement fermé sans jeton', classementSansJeton.status === 401, `HTTP ${classementSansJeton.status}`);
+
+  const progressionSansJeton = await fetch(`${BASE}/api/progression`);
+  note('progression fermée sans jeton', progressionSansJeton.status === 401, `HTTP ${progressionSansJeton.status}`);
 
   /* ---------------------------------------------------- bundle de production --- */
 

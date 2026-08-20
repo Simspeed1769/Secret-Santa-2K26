@@ -13,6 +13,13 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // Les agrégats de classement : écrits par le serveur, lus par l'API. Le
+    // navigateur n'y touche jamais — sinon on saurait lire le score de tout le
+    // monde sans passer par la mise en forme du classement.
+    match /scores/{uid} {
+      allow read, write: if false;
+    }
+
     // Le profil : lisible par son propriétaire, jamais modifiable depuis le client.
     match /users/{uid} {
       allow read: if request.auth != null && request.auth.uid == uid;
