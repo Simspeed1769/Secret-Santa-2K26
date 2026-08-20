@@ -15,7 +15,8 @@
     "filmstrip": "node scripts/filmstrip.mjs",
     "planche": "node scripts/planche.mjs",
     "jeux": "node scripts/jeux.mjs",
-    "demo": "node scripts/demo.mjs"
+    "demo": "node scripts/demo.mjs",
+    "arc": "node scripts/arc.mjs"
   },
   "dependencies": {
     "firebase": "^12.17.1",

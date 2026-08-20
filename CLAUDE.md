@@ -246,6 +246,47 @@ export interface GameProps {
 - Un jeu hérite du design system : mêmes tokens, mêmes springs, mêmes cibles ≥ 64 px, même respect
   de `reducedMotion` et de `muted`. Il n'invente pas sa propre palette.
 
+## L'arc long
+
+Ce qui donne envie de revenir vingt-quatre fois n'est pas dans une porte : c'est dans
+l'écart entre le premier soir et le dernier.
+
+**La guirlande vivante.** `lib/lumiere.ts` tient une seule valeur — le nombre de portes
+terminées — et toute l'ambiance s'y accroche : le voile de nuit de `<Scene>` (0.75
+d'obscurité au premier soir, rien à la fin), l'intensité du foyer, et le halo de chaque
+ampoule. Une ampoule s'allume **à la fermeture du contenu**, pas à l'ouverture de la
+porte : c'est la récompense de ce qu'on vient de faire. Le halo des ampoules est posé en
+`mix-blend-mode: screen` — il éclaire donc la neige au lieu de la masquer, et c'est ce
+débordement qui fait croire à une source.
+
+**L'inclinaison.** `lib/inclinaison.ts` — parallaxe au gyroscope, mobile seulement.
+Chaque plan a son amplitude (`useParallaxe`), et c'est leur **écart** qui fait la
+profondeur, pas l'amplitude. La permission iOS est demandée **au premier appui sur une
+porte**, jamais au chargement : une boîte de dialogue avant d'avoir vu l'application se
+fait refuser. Refus, absence de capteur, mouvement réduit : dégradation silencieuse, aucun
+message.
+
+**Le finale.** `lib/finale.ts` — trois phases (embrasement, posée, message) auxquelles le
+décor s'abonne, plutôt qu'une chronologie qu'il faudrait faire descendre à travers cinq
+composants. Le traîneau **se pose** au lieu de traverser, la neige remonte au ralenti, le
+foyer s'embrase. Deux versions : complète, et courte pour qui n'a pas tout ouvert.
+**Personne n'est privé de la fin** — priver quelqu'un du 24 décembre parce qu'il a manqué
+le 9 serait une punition, et ce calendrier n'en distribue pas.
+
+**La porte devient la carte.** `DoorSheet` fait un FLIP à la main : on mesure le rectangle
+de la porte et celui de la carte, on pose la carte sur la porte **avant la première
+peinture** (`useLayoutEffect`), puis on la ramène. Le repli est joué par le composant
+lui-même, seul à connaître le rectangle de départ. Le texte n'apparaît qu'une fois la
+carte déployée : une typographie étirée trahirait le procédé.
+
+**Le rituel.** Première ouverture d'un jour : cérémonie complète. Revisite : ouverture
+immédiate — refaire l'animation à chaque passage la transformerait en péage. À minuit, si
+l'application est ouverte, la porte suivante se déverrouille en direct et le givre tombe.
+
+**Un piège de peinture, pour mémoire.** Un élément positionné peint au-dessus du contenu
+en flux, même sans `z-index`. Le voile du finale passait devant son propre texte ; c'est
+un `relative` sur le bloc de message qui a réglé l'ordre.
+
 ## Points, séries, badges, classements
 
 Le principe : **le serveur seul décide**, et il décide à l'écriture.
@@ -303,6 +344,15 @@ décisions déjà prises — les relire vaut mieux que les redécouvrir.
 - Les particules viennent d'un pool pré-alloué : aucune allocation dans la boucle de rendu.
 
 ## Son
+
+Deux couches. Les **effets ponctuels** (cloche d'ouverture, arpège, erreur) et une
+**ambiance continue** très basse : crépitement de foyer, vent filtré, cloches lointaines
+toutes les 45 à 95 secondes. Elle monte au passage du traîneau, elle passe par le master
+donc le bouton mute l'emporte sans traitement particulier, et elle ne démarre qu'au
+premier geste utilisateur — jamais d'autoplay.
+
+On ne l'entend qu'en la coupant : la scène devient brusquement une image.
+
 
 Moteur WebAudio maison (`lib/audio/engine.ts`) : cloche FM à l'ouverture, whoosh filtré pour
 l'intro, arpège pour une bonne réponse, sinus descendant pour une erreur, clic doux pour l'UI.

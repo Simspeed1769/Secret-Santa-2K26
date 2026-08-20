@@ -3,6 +3,8 @@
 import { useEffect, useRef } from 'react';
 import { fitCanvas, getQuality, onFrame } from '@/lib/raf';
 import { useMouvementReduit } from '@/lib/mouvement';
+import { inclinaison } from '@/lib/inclinaison';
+import { abonnerFinale, type PhaseFinale } from '@/lib/finale';
 
 /** Neige en trois plans de profondeur, sur un seul canvas.
  *
@@ -137,6 +139,14 @@ export default function Snowfield({
     };
     if (parallax) window.addEventListener('pointermove', onPointer, { passive: true });
 
+    // Pendant le message du finale, la neige remonte au ralenti : le sens de la
+    // gravité s'inverse et le temps se dilate. C'est le seul moment du calendrier
+    // où la scène cesse d'obéir à la physique.
+    let phase: PhaseFinale = 'repos';
+    const seDesabonner = abonnerFinale((p) => {
+      phase = p;
+    });
+
     let sinceRebuild = 0;
     let lastQuality = getQuality();
 
@@ -153,22 +163,30 @@ export default function Snowfield({
         }
       }
 
-      offsetX += (targetX - offsetX) * 0.05;
-      offsetY += (targetY - offsetY) * 0.05;
+      // Pointeur sur ordinateur, inclinaison sur téléphone : les deux nourrissent
+      // le même décalage, jamais en même temps en pratique.
+      offsetX += (targetX + inclinaison.x - offsetX) * 0.05;
+      offsetY += (targetY + inclinaison.y * 0.6 - offsetY) * 0.05;
 
       ctx.clearRect(0, 0, width, height);
 
-      const seconds = dt / 1000;
+      const remonte = phase === 'message';
+      const seconds = (dt / 1000) * (remonte ? 0.32 : 1);
+      const sens = remonte ? -1 : 1;
+
       for (let i = 0; i < flakes.length; i += 1) {
         const flake = flakes[i];
         const plane = PLANES[flake.plane];
 
-        flake.y += plane.speed * seconds * flake.scale;
+        flake.y += plane.speed * seconds * flake.scale * sens;
         flake.phase += seconds * flake.drift;
         flake.x += Math.sin(flake.phase) * 8 * seconds;
 
         if (flake.y - plane.radius * 2 > height) {
           flake.y = -plane.radius * 2;
+          flake.x = Math.random() * width;
+        } else if (flake.y + plane.radius * 2 < 0) {
+          flake.y = height + plane.radius * 2;
           flake.x = Math.random() * width;
         }
         if (flake.x < -20) flake.x = width + 20;
@@ -195,6 +213,7 @@ export default function Snowfield({
 
     return () => {
       stop();
+      seDesabonner();
       window.removeEventListener('resize', onResize);
       window.removeEventListener('pointermove', onPointer);
     };

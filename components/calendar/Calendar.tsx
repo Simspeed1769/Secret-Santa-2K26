@@ -4,12 +4,17 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import Door from '@/components/calendar/Door';
 import DoorSheet from '@/components/calendar/DoorSheet';
-import ProgressionSheet from '@/components/progression/ProgressionSheet';
+import Guirlande from '@/components/calendar/Guirlande';
 import { computeTrail, litPath } from '@/components/calendar/trail';
+import Finale from '@/components/finale/Finale';
+import ProgressionSheet from '@/components/progression/ProgressionSheet';
+import { useParallaxe } from '@/components/fx/useParallaxe';
 import Colonne from '@/components/ui/Colonne';
 import { useAuth } from '@/components/auth/AuthProvider';
 import { useAudio } from '@/lib/audio/AudioProvider';
 import { apiFetch } from '@/lib/firebase/client';
+import { finaleDejaVu, lancerFinale, terminerFinale } from '@/lib/finale';
+import { poserLumieres } from '@/lib/lumiere';
 import { EASE, SPRING } from '@/lib/motion';
 import { ancrerJourCourant, passageSiPalier } from '@/lib/sleigh';
 import type { CalendarState, DayContent } from '@/lib/types';
@@ -19,22 +24,47 @@ import type { CalendarState, DayContent } from '@/lib/types';
  *  Le navigateur ne connaît que des statuts. Le contenu d'une porte n'arrive qu'au
  *  moment où on l'ouvre, et seulement si le serveur veut bien le donner.
  *
- *  Le décor est ailleurs (<Scene>) : cet écran ne dessine que le sentier. */
+ *  C'est aussi le chef d'orchestre de l'arc long : il compte les lumières, surveille
+ *  minuit, et déclenche le finale du 24. */
+
+/** Millisecondes jusqu'au prochain minuit parisien. */
+function jusquAMinuit(): number {
+  const maintenant = new Date();
+  const paris = new Intl.DateTimeFormat('fr-FR', {
+    timeZone: 'Europe/Paris',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+  }).formatToParts(maintenant);
+  const lire = (t: string) => Number(paris.find((p) => p.type === t)?.value ?? 0);
+  const restant = (23 - lire('hour')) * 3600 + (59 - lire('minute')) * 60 + (60 - lire('second'));
+  return (restant + 2) * 1000; // deux secondes de marge : le serveur doit avoir basculé
+}
 
 export default function Calendar() {
   const { user, logout } = useAuth();
   const { play } = useAudio();
-  const reduced = useReducedMotion();
+  const reduced = useReducedMotion() ?? false;
 
   const [state, setState] = useState<CalendarState | null>(null);
   const [largeur, setLargeur] = useState(0);
   const [jourOuvert, setJourOuvert] = useState<number | null>(null);
+  const [origine, setOrigine] = useState<DOMRect | null>(null);
+  const [revisite, setRevisite] = useState(false);
   const [contenu, setContenu] = useState<DayContent | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [parcoursOuvert, setParcours] = useState(false);
+  const [degel, setDegel] = useState<number | null>(null);
+  const [finaleActif, setFinaleActif] = useState(false);
 
   const conteneur = useRef<HTMLDivElement>(null);
   const centreFait = useRef(false);
+  const arretFinale = useRef<(() => void) | null>(null);
+
+  // Deux amplitudes différentes : c'est leur écart qui fait la profondeur.
+  const parallaxeGuirlande = useParallaxe(9, 5);
+  const parallaxePortes = useParallaxe(4.5, 2.5);
 
   /* ------------------------------------------------------------- données ---- */
 
@@ -50,11 +80,38 @@ export default function Calendar() {
 
   useEffect(() => {
     void charger();
-    // Le panneau de dev change la date simulée puis émet cet événement.
     const onRefresh = () => void charger();
     window.addEventListener('forsides:refresh', onRefresh);
     return () => window.removeEventListener('forsides:refresh', onRefresh);
   }, [charger]);
+
+  const terminees = useMemo(
+    () => new Set(state?.days.filter((d) => d.done).map((d) => d.day) ?? []),
+    [state],
+  );
+
+  // Le nombre de lumières commande toute l'ambiance : foyer, voile de nuit, halos.
+  useEffect(() => {
+    poserLumieres(terminees.size);
+  }, [terminees]);
+
+  /* ------------------------------------------------------------- minuit ---- */
+
+  useEffect(() => {
+    if (!state) return;
+    // À minuit, la porte suivante se déverrouille sous les yeux de qui est resté.
+    const id = window.setTimeout(() => {
+      const suivant = state.currentDay + 1;
+      void charger().then(() => {
+        if (suivant <= 24) {
+          setDegel(suivant);
+          play('lock');
+          window.setTimeout(() => setDegel(null), 2600);
+        }
+      });
+    }, jusquAMinuit());
+    return () => window.clearTimeout(id);
+  }, [state, charger, play]);
 
   /* ---------------------------------------------------------- géométrie ---- */
 
@@ -73,7 +130,7 @@ export default function Calendar() {
     [trail, dernierOuvert],
   );
 
-  // On amène le jour courant sous le pouce dès l'arrivée, une seule fois.
+  // On amène le jour courant sous le pouce dès l'arrivée, une seule fois et sans brusquerie.
   useEffect(() => {
     if (!trail || !state || centreFait.current || state.currentDay < 1) return;
     const cible = trail.positions[state.currentDay - 1];
@@ -83,7 +140,6 @@ export default function Calendar() {
     window.scrollTo({ top: Math.max(0, haut), behavior: reduced ? 'auto' : 'smooth' });
   }, [trail, state, reduced]);
 
-  // Le traîneau ralentit au-dessus du jour courant : encore faut-il qu'il sache où il est.
   useEffect(() => {
     if (!state) return;
     const element = document.querySelector<HTMLElement>('[data-jour-courant="true"]');
@@ -91,11 +147,41 @@ export default function Calendar() {
     return () => ancrerJourCourant(null);
   }, [state, trail]);
 
+  /* -------------------------------------------------------------- finale ---- */
+
+  const declencherFinale = useCallback(
+    (toutesOuvertes: boolean) => {
+      if (finaleDejaVu()) return;
+      setFinaleActif(true);
+      arretFinale.current = lancerFinale(toutesOuvertes ? 'complete' : 'courte', reduced);
+    },
+    [reduced],
+  );
+
+  // Qui arrive le 24 sans avoir tout ouvert a droit à la fin quand même : la
+  // séquence se joue en version courte, elle ne se refuse jamais.
+  useEffect(() => {
+    if (!state || finaleActif || jourOuvert !== null) return;
+    if (state.currentDay < 24 || finaleDejaVu()) return;
+    const id = window.setTimeout(() => declencherFinale(terminees.size >= 24), 2400);
+    return () => window.clearTimeout(id);
+  }, [state, finaleActif, jourOuvert, terminees, declencherFinale]);
+
+  const fermerFinale = useCallback(() => {
+    arretFinale.current?.();
+    arretFinale.current = null;
+    terminerFinale();
+    setFinaleActif(false);
+    void charger();
+  }, [charger]);
+
   /* ------------------------------------------------------------ ouverture ---- */
 
   const ouvrir = useCallback(
-    async (day: number) => {
+    async (day: number, rect: DOMRect | null, dejaVue: boolean) => {
       setJourOuvert(day);
+      setOrigine(rect);
+      setRevisite(dejaVue);
       setContenu(null);
       setErreur(null);
 
@@ -118,12 +204,18 @@ export default function Calendar() {
     [charger],
   );
 
+  const fermer = useCallback(() => {
+    setJourOuvert(null);
+    setContenu(null);
+  }, []);
+
   const terminer = useCallback(
     async (score: number) => {
       if (jourOuvert === null) return;
+      const jour = jourOuvert;
       play('sparkle');
       try {
-        await apiFetch(`/api/days/${jourOuvert}/complete`, {
+        await apiFetch(`/api/days/${jour}/complete`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ score }),
@@ -131,24 +223,28 @@ export default function Calendar() {
       } catch {
         /* la validation repartira au prochain chargement */
       }
-      // Les paliers — 1re, 12e, 24e porte — méritent un passage de traîneau.
-      passageSiPalier(jourOuvert);
+      passageSiPalier(jour);
       setJourOuvert(null);
       setContenu(null);
-      void charger();
+
+      // L'ampoule s'allume à la fermeture du contenu, pas à l'ouverture de la porte :
+      // c'est la récompense de ce qu'on vient de faire, pas de ce qu'on vient de voir.
+      await charger();
+
+      if (jour === 24) {
+        window.setTimeout(() => declencherFinale(terminees.size + 1 >= 24), 900);
+      }
     },
-    [jourOuvert, play, charger],
+    [jourOuvert, play, charger, declencherFinale, terminees],
   );
 
   /* --------------------------------------------------------------- rendu ---- */
 
-  const ouvertes = state?.days.filter((d) => d.done).length ?? 0;
+  const lumieres = terminees.size;
   const prenom = user?.displayName?.split(' ')[0] ?? '';
 
   return (
     <div className="relative min-h-dvh">
-      {/* Voile haut : les portes qui défilent passent sous le bouton de son sans
-          jamais lui rentrer dedans. */}
       <div
         aria-hidden
         className="pointer-events-none fixed inset-x-0 top-0 z-20 h-24"
@@ -170,7 +266,7 @@ export default function Calendar() {
               {prenom ? `Bonsoir, ${prenom}` : 'Bonsoir'}
             </h1>
             <p className="mt-1.5 text-[13.5px] text-givre">
-              {ouvertes} porte{ouvertes > 1 ? 's' : ''} sur 24 ·{' '}
+              {lumieres} lumière{lumieres > 1 ? 's' : ''} sur 24 ·{' '}
               <button
                 type="button"
                 onClick={() => void logout()}
@@ -201,68 +297,75 @@ export default function Calendar() {
           style={{ height: trail?.height ?? 600 }}
         >
           {trail && (
-            <svg
-              className="pointer-events-none absolute inset-0 h-full w-full"
-              width={largeur}
-              height={trail.height}
-              aria-hidden
-            >
-              <defs>
-                <linearGradient id="guirlandeOr" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#F0DCA8" />
-                  <stop offset="55%" stopColor="#D4AF6A" />
-                  {/* La guirlande tiédit en descendant vers le foyer. */}
-                  <stop offset="100%" stopColor="#F0A03C" />
-                </linearGradient>
-              </defs>
-
-              {/* Guirlande éteinte : le fil qui attend. */}
-              <path
-                d={trail.path}
-                fill="none"
-                stroke="#8FA8C4"
-                strokeOpacity={0.16}
-                strokeWidth={2}
-                strokeLinecap="round"
-                strokeDasharray="1 9"
+            <motion.div className="absolute inset-0" style={parallaxeGuirlande}>
+              <Guirlande
+                positions={trail.positions}
+                path={trail.path}
+                cheminAllume={guirlandeAllumee}
+                allumees={terminees}
+                largeur={largeur}
+                hauteur={trail.height}
+                reduced={reduced}
               />
-
-              {/* Guirlande allumée : elle grandit d'un jour chaque matin.
-                  Le `d` est statique — seule l'opacité est animée. */}
-              {guirlandeAllumee && (
-                <motion.path
-                  d={guirlandeAllumee}
-                  fill="none"
-                  stroke="url(#guirlandeOr)"
-                  strokeWidth={2.5}
-                  strokeLinecap="round"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 0.9 }}
-                  transition={{ duration: 0.8, ease: EASE.entree }}
-                />
-              )}
-            </svg>
+            </motion.div>
           )}
 
-          {trail &&
-            state &&
-            trail.positions.map((pos) => {
-              const jour = state.days[pos.day - 1];
-              if (!jour) return null;
-              return (
-                <Door
-                  key={pos.day}
-                  day={pos.day}
-                  status={jour.status}
-                  done={jour.done}
-                  x={pos.x}
-                  y={pos.y}
-                  restant={Math.max(0, pos.day - state.currentDay)}
-                  delai={Math.min(pos.day * 0.022, 0.55)}
-                  onOpen={ouvrir}
-                />
-              );
-            })}
+          {trail && state && (
+            <motion.div className="absolute inset-0" style={parallaxePortes}>
+              {trail.positions.map((pos) => {
+                const jour = state.days[pos.day - 1];
+                if (!jour) return null;
+                return (
+                  <Door
+                    key={pos.day}
+                    day={pos.day}
+                    status={jour.status}
+                    done={jour.done}
+                    x={pos.x}
+                    y={pos.y}
+                    restant={Math.max(0, pos.day - state.currentDay)}
+                    anciennete={Math.max(0, state.currentDay - pos.day)}
+                    delai={Math.min(pos.day * 0.022, 0.55)}
+                    onOpen={ouvrir}
+                  />
+                );
+              })}
+            </motion.div>
+          )}
+
+          {/* Dégel de minuit : le givre craque et tombe sur la porte qui s'ouvre. */}
+          <AnimatePresence>
+            {degel !== null && trail && (
+              <motion.div
+                key={degel}
+                aria-hidden
+                className="pointer-events-none absolute"
+                style={{
+                  left: trail.positions[degel - 1]?.x ?? 0,
+                  top: trail.positions[degel - 1]?.y ?? 0,
+                  transform: 'translate(-50%, -50%)',
+                }}
+                initial={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+              >
+                {[0, 1, 2, 3, 4].map((i) => (
+                  <motion.span
+                    key={i}
+                    className="absolute rounded-[2px] bg-givre/70"
+                    style={{
+                      width: 4 + (i % 3) * 3,
+                      height: 3 + (i % 2) * 4,
+                      left: -22 + i * 11,
+                      top: -20,
+                    }}
+                    initial={{ opacity: 0.9, y: 0, rotate: 0 }}
+                    animate={{ opacity: 0, y: 70, rotate: (i - 2) * 40 }}
+                    transition={{ duration: 1.5 + i * 0.12, delay: i * 0.06, ease: EASE.sortie }}
+                  />
+                ))}
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       </div>
 
@@ -277,11 +380,22 @@ export default function Calendar() {
             day={jourOuvert}
             content={contenu}
             erreur={erreur}
-            onClose={() => {
-              setJourOuvert(null);
-              setContenu(null);
-            }}
+            origine={origine}
+            revisite={revisite}
+            onClose={fermer}
             onComplete={terminer}
+          />
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {finaleActif && (
+          <Finale
+            key="finale"
+            prenom={prenom}
+            lumieres={lumieres}
+            complete={lumieres >= 24}
+            onClose={fermerFinale}
           />
         )}
       </AnimatePresence>

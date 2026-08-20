@@ -170,6 +170,18 @@ Le système de fichiers de Vercel est sensible à la casse : le logo est `/Logo.
 
 ---
 
+## L'arc long
+
+```bash
+npm run arc     # captures des trois états de guirlande, de la transition et du finale
+```
+
+- La guirlande s'allume au fil des portes terminées ; le compteur d'en-tête dit
+  « N lumières sur 24 ».
+- Le finale du 24 se joue **une fois**, mémorisé dans `localStorage`
+  (`forsides.finale.vue`). Pour le rejouer : supprimer cette clé.
+- Le gyroscope se demande au premier appui sur une porte, et se dégrade en silence.
+
 ## Progression et classements
 
 - `GET /api/progression` — points, série, meilleure série, badges, rang individuel et

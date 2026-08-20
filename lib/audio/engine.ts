@@ -35,6 +35,14 @@ let muted = false;
 let samples: Partial<Record<SoundName, Howl>> = {};
 let samplesLoaded = false;
 
+/* --------------------------------------------------------------- ambiance --- */
+
+const AMBIANCE_VOLUME = 0.09;
+let ambiance: GainNode | null = null;
+let vent: AudioBufferSourceNode | null = null;
+let crepitement = 0;
+let cloches = 0;
+
 /* ------------------------------------------------------------------ état ---- */
 
 export function isMuted(): boolean {
@@ -84,6 +92,135 @@ export function unlockAudio(): void {
   master.connect(comp).connect(ctx.destination);
 
   void loadSamples();
+  demarrerAmbiance();
+}
+
+/** Le fond sonore : un feu, du vent, et des cloches très loin.
+ *
+ *  Il ne se remarque pas — c'est le but. On ne l'entend qu'en le coupant : la scène
+ *  devient brusquement une image. Volume dix fois inférieur aux effets ponctuels, et
+ *  il passe par le master, donc le bouton mute l'emporte sans traitement particulier.
+ *
+ *  Jamais démarré avant un geste utilisateur : il est lancé par `unlockAudio`. */
+export function demarrerAmbiance(): void {
+  if (!ctx || !master || ambiance) return;
+
+  ambiance = ctx.createGain();
+  ambiance.gain.value = AMBIANCE_VOLUME;
+  ambiance.connect(master);
+
+  const buffer = getNoise();
+  if (!buffer) return;
+
+  // Le vent : un souffle très sourd, dont la coupure respire lentement.
+  vent = ctx.createBufferSource();
+  vent.buffer = buffer;
+  vent.loop = true;
+
+  const coupe = ctx.createBiquadFilter();
+  coupe.type = 'lowpass';
+  coupe.frequency.value = 420;
+  coupe.Q.value = 0.6;
+
+  const souffle = ctx.createGain();
+  souffle.gain.value = 0.5;
+
+  // Une oscillation très lente sur la coupure suffit à faire vivre le souffle ;
+  // sans elle, on entend un bruit de fond de climatisation.
+  const lent = ctx.createOscillator();
+  lent.frequency.value = 0.06;
+  const profondeur = ctx.createGain();
+  profondeur.gain.value = 180;
+  lent.connect(profondeur).connect(coupe.frequency);
+  lent.start();
+
+  vent.connect(coupe).connect(souffle).connect(ambiance);
+  vent.start();
+
+  // Le crépitement : des micro-impulsions irrégulières. L'irrégularité fait le feu.
+  crepitement = window.setInterval(() => {
+    if (!ctx || !ambiance || muted) return;
+    if (Math.random() > 0.55) return;
+    const t = ctx.currentTime;
+    const grain = ctx.createBufferSource();
+    grain.buffer = buffer;
+    grain.playbackRate.value = 0.6 + Math.random() * 1.2;
+
+    const filtre = ctx.createBiquadFilter();
+    filtre.type = 'bandpass';
+    filtre.frequency.value = 900 + Math.random() * 2600;
+    filtre.Q.value = 4 + Math.random() * 6;
+
+    const env = ctx.createGain();
+    const duree = 0.02 + Math.random() * 0.05;
+    env.gain.setValueAtTime(0.0001, t);
+    env.gain.exponentialRampToValueAtTime(0.25 + Math.random() * 0.5, t + 0.004);
+    env.gain.exponentialRampToValueAtTime(0.0001, t + duree);
+
+    grain.connect(filtre).connect(env).connect(ambiance);
+    grain.start(t);
+    grain.stop(t + duree + 0.02);
+  }, 130);
+
+  // Les cloches : rares, lointaines, jamais deux fois au même intervalle.
+  const programmerCloche = () => {
+    cloches = window.setTimeout(() => {
+      if (ctx && ambiance && !muted) {
+        const note = [523.25, 587.33, 659.25, 783.99][Math.floor(Math.random() * 4)];
+        const t = ctx.currentTime;
+        const carrier = ctx.createOscillator();
+        carrier.type = 'sine';
+        carrier.frequency.value = note;
+        const mod = ctx.createOscillator();
+        mod.type = 'sine';
+        mod.frequency.value = note * 1.41;
+        const modGain = ctx.createGain();
+        modGain.gain.setValueAtTime(note * 1.6, t);
+        modGain.gain.exponentialRampToValueAtTime(1, t + 2);
+        mod.connect(modGain).connect(carrier.frequency);
+
+        const loin = ctx.createBiquadFilter();
+        loin.type = 'lowpass';
+        loin.frequency.value = 1400;
+
+        const env = ctx.createGain();
+        env.gain.setValueAtTime(0.0001, t);
+        env.gain.exponentialRampToValueAtTime(0.09, t + 0.02);
+        env.gain.exponentialRampToValueAtTime(0.0001, t + 3.2);
+
+        carrier.connect(loin).connect(env).connect(ambiance);
+        mod.start(t);
+        carrier.start(t);
+        mod.stop(t + 3.2);
+        carrier.stop(t + 3.3);
+      }
+      programmerCloche();
+    }, 45_000 + Math.random() * 50_000);
+  };
+  programmerCloche();
+}
+
+/** Le fond monte légèrement au passage du traîneau, puis redescend. */
+export function intensifierAmbiance(duree = 6): void {
+  if (!ctx || !ambiance) return;
+  const t = ctx.currentTime;
+  ambiance.gain.cancelScheduledValues(t);
+  ambiance.gain.setValueAtTime(ambiance.gain.value, t);
+  ambiance.gain.linearRampToValueAtTime(AMBIANCE_VOLUME * 2.1, t + duree * 0.35);
+  ambiance.gain.linearRampToValueAtTime(AMBIANCE_VOLUME, t + duree);
+}
+
+export function arreterAmbiance(): void {
+  window.clearInterval(crepitement);
+  window.clearTimeout(cloches);
+  try {
+    vent?.stop();
+  } catch {
+    /* déjà arrêtée */
+  }
+  vent = null;
+  ambiance?.disconnect();
+  ambiance = null;
 }
 
 /* --------------------------------------------------- fichiers optionnels ---- */

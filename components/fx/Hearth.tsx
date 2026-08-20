@@ -1,34 +1,57 @@
 'use client';
 
-import { motion, useReducedMotion } from 'motion/react';
+import { useEffect, useState } from 'react';
+import { motion } from 'motion/react';
+import { useMouvementReduit } from '@/lib/mouvement';
+import { abonnerLumieres, intensite } from '@/lib/lumiere';
+import { abonnerFinale, type PhaseFinale } from '@/lib/finale';
 
 /** Le foyer — la source de chaleur de toute la scène.
  *
- *  Sans lui, l'or sur nuit bleu-noir donne du luxe froid. Avec lui, le bas de l'écran
- *  respire, la neige s'éclaire par en dessous et le bas des portes rougeoie.
+ *  Il n'est pas constant : il **monte avec la guirlande**. Le 1er décembre il
+ *  éclaire seul une scène presque noire ; le 24 il accompagne vingt-quatre
+ *  ampoules. Cette montée est la moitié de l'effet — l'autre moitié est le voile
+ *  nocturne de <Scene>, qui s'efface à la même cadence.
  *
- *  Trois couches empilées : une braise serrée, un halo ambre large, une nappe très
- *  diffuse. Seuls `opacity` et `scale` sont animés — le dégradé, lui, est figé. */
+ *  Pendant le finale, il s'embrase : c'est le seul moment où il dépasse son maximum.
+ *
+ *  Trois couches empilées, et seuls `opacity` et `scale` sont animés. */
 
 export default function Hearth() {
-  const reduced = useReducedMotion();
+  const reduced = useMouvementReduit();
+  const [lumieres, setLumieres] = useState(0);
+  const [phase, setPhase] = useState<PhaseFinale>('repos');
+
+  useEffect(() => abonnerLumieres(setLumieres), []);
+  useEffect(() => abonnerFinale((p) => setPhase(p)), []);
+
+  // De 0.42 à 1 selon la progression : le foyer ne part jamais de rien — au premier
+  // soir, il est la seule source — mais il a de la marge pour monter.
+  const force = 0.42 + intensite(lumieres) * 0.58;
+  const embrase = phase === 'posee' || phase === 'message';
+  const echelle = embrase ? 1.5 : 1;
 
   const respiration = reduced
-    ? {}
-    : {
-        scale: [1, 1.05, 1],
-        opacity: [0.82, 1, 0.82],
-      };
+    ? { opacity: force }
+    : { scale: [1, 1.05, 1], opacity: [force * 0.82, force, force * 0.82] };
 
   return (
-    <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[58vh] overflow-hidden">
+    <motion.div
+      aria-hidden
+      className="pointer-events-none absolute inset-x-0 bottom-0 h-[58vh] overflow-hidden"
+      animate={{ scale: echelle, opacity: embrase ? 1 : 1 }}
+      transition={{ duration: embrase ? 2.4 : 1.2, ease: [0.22, 1, 0.36, 1] }}
+      style={{ transformOrigin: '50% 100%' }}
+    >
       {/* Nappe diffuse : elle porte la couleur bien au-delà du foyer lui-même. */}
-      <div
+      <motion.div
         className="absolute bottom-[-34vh] left-1/2 h-[62vh] w-[190vw] max-w-none -translate-x-1/2 rounded-[50%]"
         style={{
           background:
             'radial-gradient(closest-side, rgba(240,160,60,0.12) 0%, rgba(194,87,31,0.065) 42%, transparent 74%)',
         }}
+        animate={{ opacity: force }}
+        transition={{ duration: 1.2 }}
       />
 
       {/* Halo ambre — la respiration lente. */}
@@ -50,9 +73,13 @@ export default function Hearth() {
           background:
             'radial-gradient(closest-side, rgba(255,196,120,0.19) 0%, rgba(226,52,42,0.10) 40%, transparent 72%)',
         }}
-        animate={reduced ? {} : { scale: [1.04, 1, 1.04], opacity: [0.7, 0.95, 0.7] }}
+        animate={
+          reduced
+            ? { opacity: force }
+            : { scale: [1.04, 1, 1.04], opacity: [force * 0.7, force * 0.95, force * 0.7] }
+        }
         transition={{ duration: 11, repeat: Infinity, ease: 'easeInOut' }}
       />
-    </div>
+    </motion.div>
   );
 }

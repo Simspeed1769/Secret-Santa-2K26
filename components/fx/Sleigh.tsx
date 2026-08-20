@@ -4,6 +4,8 @@ import { useEffect, useRef } from 'react';
 import { fitCanvas, getQuality, onFrame } from '@/lib/raf';
 import { useMouvementReduit } from '@/lib/mouvement';
 import { abonnerPassage, demarrerCadence, lireAncre } from '@/lib/sleigh';
+import { abonnerFinale } from '@/lib/finale';
+import { intensifierAmbiance } from '@/lib/audio/engine';
 import { attelage } from '@/components/fx/silhouette';
 
 /** Le traîneau qui traverse le ciel.
@@ -16,6 +18,7 @@ import { attelage } from '@/components/fx/silhouette';
  *  deux traversées, il ne coûte rien du tout. */
 
 const DUREE = 8500; // ms pour une traversée à vitesse nominale
+const DUREE_POSE = 5200; // la descente du finale, plus lente : on se pose, on ne s'écrase pas
 const POOL = 180;
 
 /* -------------------------------------------------------------- composant --- */
@@ -40,6 +43,9 @@ export default function Sleigh() {
     let tete = 0;
 
     let actif = false;
+    // « traversee » : le passage ordinaire, d'un bord à l'autre.
+    // « pose »      : le finale — le traîneau descend et reste.
+    let mode = 'traversee';
     let t = 0;
     let phase = 0;
     let facteur = 1;
@@ -66,6 +72,26 @@ export default function Sleigh() {
       };
     };
 
+    const pose = (u: number, w: number, h: number) => {
+      // Cubique très aplatie en fin de course : la vitesse verticale s'annule
+      // avant l'horizontale, ce qui est exactement ce qu'on lit comme « se poser ».
+      const p = [
+        { x: -0.2 * w, y: 0.06 * h },
+        { x: 0.24 * w, y: 0.12 * h },
+        { x: 0.42 * w, y: 0.66 * h },
+        { x: 0.5 * w, y: 0.7 * h },
+      ];
+      const m = 1 - u;
+      const a = m * m * m;
+      const b = 3 * m * m * u;
+      const c = 3 * m * u * u;
+      const d2 = u * u * u;
+      return {
+        x: a * p[0].x + b * p[1].x + c * p[2].x + d2 * p[3].x,
+        y: a * p[0].y + b * p[1].y + c * p[2].y + d2 * p[3].y,
+      };
+    };
+
     const frame = (dt: number) => {
       const ctx = fitCanvas(canvas);
       if (!ctx) return;
@@ -84,23 +110,30 @@ export default function Sleigh() {
           ancreX = rect && rect.bottom > 0 && rect.top < h ? rect.left + rect.width / 2 : null;
         }
 
-        const pos = point(t, w, h);
+        const atterrit = mode === 'pose';
+        const pos = atterrit ? pose(t, w, h) : point(t, w, h);
         // Un ralentissement perceptible, pas un arrêt : le traîneau salue la porte
-        // du jour, il ne s'y installe pas.
-        const cible = ancreX !== null && Math.abs(pos.x - ancreX) < 90 ? 0.55 : 1;
+        // du jour, il ne s'y installe pas. Pendant le finale, en revanche, il s'y pose.
+        const cible = !atterrit && ancreX !== null && Math.abs(pos.x - ancreX) < 90 ? 0.55 : 1;
         facteur += (cible - facteur) * 0.06;
 
-        t += (dt / DUREE) * facteur;
-        phase += s * 9 * facteur;
+        t += (dt / (atterrit ? DUREE_POSE : DUREE)) * facteur;
+        // Les rennes ralentissent leur galop en approchant du sol.
+        phase += s * 9 * facteur * (atterrit ? Math.max(0.15, 1 - t) : 1);
 
-        if (t >= 1) {
+        if (t >= 1 && !atterrit) {
           actif = false;
           facteur = 1;
         } else {
-          const suivant = point(Math.min(t + 0.01, 1), w, h);
+          // Une fois posé, le traîneau reste : c'est la seule fois du calendrier
+          // où il ne repart pas.
+          if (atterrit && t > 1) t = 1;
+          const suivant = atterrit ? pose(Math.min(t + 0.01, 1), w, h) : point(Math.min(t + 0.01, 1), w, h);
           const angle = Math.atan2(suivant.y - pos.y, suivant.x - pos.x) * 0.55;
-          const echelle = (0.58 + 0.42 * Math.sin(Math.PI * t)) * (w < 480 ? 0.78 : 1);
-          const opacite = Math.min(1, t / 0.06, (1 - t) / 0.08);
+          const echelle = atterrit
+            ? (0.62 + 0.5 * t) * (w < 480 ? 0.78 : 1)
+            : (0.58 + 0.42 * Math.sin(Math.PI * t)) * (w < 480 ? 0.78 : 1);
+          const opacite = atterrit ? Math.min(1, t / 0.06) : Math.min(1, t / 0.06, (1 - t) / 0.08);
 
           // Traînée : quelques grains lâchés derrière le traîneau.
           const combien = Math.round(2 * getQuality());
@@ -164,6 +197,8 @@ export default function Sleigh() {
 
     const demarrer = () => {
       if (actif) return;
+      // Le ciel se rapproche : le fond sonore monte le temps du passage.
+      intensifierAmbiance(9);
       actif = true;
       t = 0;
       facteur = 1;
@@ -171,11 +206,30 @@ export default function Sleigh() {
       if (!detacher) detacher = onFrame(frame);
     };
 
-    const desabonner = abonnerPassage(demarrer);
+    const demarrerPose = () => {
+      mode = 'pose';
+      actif = true;
+      t = 0;
+      facteur = 1;
+      if (!detacher) detacher = onFrame(frame);
+    };
+
+    const desabonner = abonnerPassage((raison) => {
+      mode = 'traversee';
+      if (raison) demarrer();
+    });
+    const quitterFinale = abonnerFinale((p) => {
+      if (p === 'posee') demarrerPose();
+      else if (p === 'repos' && mode === 'pose') {
+        mode = 'traversee';
+        actif = false;
+      }
+    });
     const arreterCadence = demarrerCadence();
 
     return () => {
       desabonner();
+      quitterFinale();
       arreterCadence();
       detacher?.();
     };

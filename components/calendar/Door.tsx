@@ -6,6 +6,7 @@ import { burst } from '@/components/fx/GoldBurst';
 import { useAudio } from '@/lib/audio/AudioProvider';
 import { haptic } from '@/lib/haptics';
 import { EASE, SPRING } from '@/lib/motion';
+import { demanderInclinaison } from '@/lib/inclinaison';
 import type { DayStatus } from '@/lib/types';
 
 /** Une porte du calendrier.
@@ -74,9 +75,12 @@ interface Props {
   x: number;
   y: number;
   restant: number;
+  /** Jours écoulés depuis ce jour-là. Commande l'épaisseur de la neige accumulée. */
+  anciennete: number;
   /** Retard d'apparition, pour que le sentier se dessine de haut en bas. */
   delai: number;
-  onOpen: (day: number) => void;
+  /** La porte transmet son rectangle : c'est lui qui devient la carte de contenu. */
+  onOpen: (day: number, origine: DOMRect | null, revisite: boolean) => void;
 }
 
 /** L'anneau ouvert du logo, réduit à sa forme. Jamais le logo lui-même. */
@@ -93,7 +97,7 @@ function Anneau({ className = '', width = 3.4 }: { className?: string; width?: n
   );
 }
 
-export default function Door({ day, status, done, x, y, restant, delai, onOpen }: Props) {
+export default function Door({ day, status, done, x, y, restant, anciennete, delai, onOpen }: Props) {
   const reduced = useReducedMotion() ?? false;
   const { play } = useAudio();
   const ref = useRef<HTMLButtonElement>(null);
@@ -107,6 +111,10 @@ export default function Door({ day, status, done, x, y, restant, delai, onOpen }
   const flipped = done || retourneeIci;
 
   const appuyer = () => {
+    // Le geste qui ouvre une porte est le premier geste utilisateur fiable :
+    // c'est là, et nulle part ailleurs, qu'iOS accepte la demande de gyroscope.
+    demanderInclinaison(reduced);
+
     if (verrouille) {
       play('lock');
       haptic('locked');
@@ -118,21 +126,29 @@ export default function Door({ day, status, done, x, y, restant, delai, onOpen }
     play('door');
     haptic('open');
 
-    if (!flipped) {
+    const rect = ref.current?.getBoundingClientRect() ?? null;
+
+    // Une porte déjà terminée s'ouvre sans cérémonie : la surprise n'a lieu
+    // qu'une fois, et refaire l'animation à chaque visite la transformerait en péage.
+    if (flipped) {
+      onOpen(day, rect, true);
+      return;
+    }
+
+    {
       setRetournee(true);
       // Les particules jaillissent quand la porte franchit les 90°, pas avant :
       // c'est l'instant où l'oeil « voit » quelque chose sortir.
-      const centre = ref.current?.getBoundingClientRect();
       window.setTimeout(
         () => {
-          if (centre) burst(centre.x + centre.width / 2, centre.y + centre.height / 2, 44);
+          if (rect) burst(rect.x + rect.width / 2, rect.y + rect.height / 2, 44);
           play('sparkle');
         },
         reduced ? 0 : 190,
       );
     }
 
-    window.setTimeout(() => onOpen(day), reduced ? 60 : 420);
+    window.setTimeout(() => onOpen(day, rect, false), reduced ? 60 : 420);
   };
 
   const libelle = verrouille
@@ -225,6 +241,22 @@ export default function Door({ day, status, done, x, y, restant, delai, onOpen }
             className="absolute inset-0 grid place-items-center overflow-hidden rounded-porte border border-or/45"
             style={{ ...FACE_OUVERTE, backfaceVisibility: 'hidden', transform: 'rotateY(180deg)' }}
           >
+            {/* Neige accumulée : elle épaissit d'un jour à l'autre. Statique, jamais animée. */}
+            {anciennete > 0 && (
+              <span
+                aria-hidden
+                className="pointer-events-none absolute inset-x-0 top-0"
+                style={{
+                  height: `${Math.min(13, 2 + anciennete * 0.55)}px`,
+                  background:
+                    'linear-gradient(180deg, rgba(247,244,239,0.92) 0%, rgba(232,240,252,0.7) 55%, transparent 100%)',
+                  borderTopLeftRadius: 'var(--radius-porte)',
+                  borderTopRightRadius: 'var(--radius-porte)',
+                  filter: 'blur(0.4px)',
+                }}
+              />
+            )}
+
             <Anneau className="absolute h-[66px] w-[66px] text-or" width={4} />
             <span className="relative font-display text-[24px] leading-none texte-or">{day}</span>
             {done && (

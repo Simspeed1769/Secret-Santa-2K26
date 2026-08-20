@@ -5,6 +5,8 @@
  *  Elle porte aussi le palier de qualité adaptatif : sur un Android d'entrée de gamme,
  *  la densité de flocons baisse toute seule plutôt que de faire tomber le framerate. */
 
+import { lisserInclinaison } from '@/lib/inclinaison';
+
 export type FrameHandler = (dtMs: number, nowMs: number) => void;
 
 const handlers = new Set<FrameHandler>();
@@ -38,6 +40,10 @@ function loop(now: number): void {
   } else if (slowFrames > 0) {
     slowFrames -= 1;
   }
+
+  // Une seule interpolation de l'inclinaison par frame, avant que les couches ne
+  // la lisent : sinon chaque canvas lisserait de son côté et les plans dériveraient.
+  lisserInclinaison();
 
   for (const handler of handlers) handler(dt, now);
 
