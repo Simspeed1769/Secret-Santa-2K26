@@ -90,12 +90,15 @@ function Bouton({
   type = 'button',
   disabled = false,
   onClick,
+  or = false,
 }: {
   children: React.ReactNode;
   occupe?: boolean;
   type?: 'button' | 'submit';
   disabled?: boolean;
   onClick?: () => void;
+  /** Sur le rouge plein de l'accueil, un bouton rouge disparaît : il passe en or. */
+  or?: boolean;
 }) {
   return (
     <motion.button
@@ -104,7 +107,9 @@ function Bouton({
       onClick={onClick}
       whileTap={{ scale: 0.97 }}
       transition={SPRING.micro}
-      className="relative h-[54px] w-full overflow-hidden rounded-[14px] bg-linear-to-b from-rouge-clair to-rouge font-semibold tracking-wide text-neige disabled:opacity-70"
+      className={`relative h-[54px] w-full overflow-hidden rounded-[14px] bg-linear-to-b font-semibold tracking-wide disabled:opacity-70 ${
+        or ? 'from-or-clair to-or text-bordeaux' : 'from-rouge-clair to-rouge text-neige'
+      }`}
     >
       <span className={occupe ? 'opacity-0' : 'opacity-100'}>{children}</span>
       {occupe && (
@@ -120,7 +125,9 @@ function Bouton({
   );
 }
 
-export default function LoginScreen() {
+/** `encastre` : la carte seule, sans plein écran ni pied de page — l'accueil
+ *  défilant porte déjà les deux. */
+export default function LoginScreen({ encastre = false }: { encastre?: boolean } = {}) {
   const { signIn, resetPassword } = useAuth();
   const { play } = useAudio();
   const reduced = useReducedMotion();
@@ -200,23 +207,32 @@ export default function LoginScreen() {
     exit: { opacity: 0, x: reduced ? 0 : sens * -24 },
   });
 
+  const entree = encastre
+    ? { initial: { opacity: 0, y: reduced ? 0 : 24 }, whileInView: { opacity: 1, y: 0 }, viewport: { once: true, amount: 0.2 } }
+    : { initial: { opacity: 0, y: reduced ? 0 : 28, scale: reduced ? 1 : 0.97 }, animate: { opacity: 1, y: 0, scale: 1 } };
+
   return (
-    <div className="relative flex min-h-dvh flex-col">
-      <div className="flex flex-1 flex-col items-center justify-center py-10">
+    <div className={encastre ? 'relative' : 'relative flex min-h-dvh flex-col'}>
+      <div className={encastre ? '' : 'flex flex-1 flex-col items-center justify-center py-10'}>
         <Colonne>
           <motion.div
-            initial={{ opacity: 0, y: reduced ? 0 : 28, scale: reduced ? 1 : 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            transition={reduced ? { duration: 0.25 } : { ...SPRING.sheet, delay: 0.05 }}
+            {...entree}
+            transition={reduced ? { duration: 0.25 } : { ...SPRING.sheet, delay: encastre ? 0 : 0.05 }}
           >
             <div className="mb-7 text-center">
-              <p className="font-display text-[12px] uppercase tracking-[0.42em] text-or/85">
-                Décembre chez Forsides
+              {/* Sur le rouge plein, l'or moyen tombe sous le seuil de contraste :
+                  l'accent monte d'un cran vers l'or clair. */}
+              <p
+                className={`font-display text-[12px] uppercase tracking-[0.42em] ${
+                  encastre ? 'text-or-clair/90' : 'text-or/85'
+                }`}
+              >
+                {encastre ? 'Rendez-vous en décembre' : 'Décembre chez Forsides'}
               </p>
               <h1 className="mt-3 font-display text-[32px] leading-tight text-neige">
                 Vingt-quatre portes
                 <br />
-                <span className="texte-or">vous attendent</span>
+                <span className={encastre ? 'text-or-clair' : 'texte-or'}>vous attendent</span>
               </h1>
             </div>
 
@@ -270,7 +286,7 @@ export default function LoginScreen() {
                       </p>
                     )}
 
-                    <Bouton type="submit" disabled={etat === 'envoi'} occupe={etat === 'envoi'}>
+                    <Bouton type="submit" or={encastre} disabled={etat === 'envoi'} occupe={etat === 'envoi'}>
                       Ouvrir le calendrier
                     </Bouton>
 
@@ -317,7 +333,7 @@ export default function LoginScreen() {
                       </p>
                     )}
 
-                    <Bouton type="submit" disabled={etat === 'envoi'} occupe={etat === 'envoi'}>
+                    <Bouton type="submit" or={encastre} disabled={etat === 'envoi'} occupe={etat === 'envoi'}>
                       Envoyer le lien
                     </Bouton>
 
@@ -387,7 +403,9 @@ export default function LoginScreen() {
       </div>
 
       {/* Pied de page : la marque, sobrement. Le logo est posé sur une plaque neige —
-          la typographie bordeaux du wordmark serait illisible sur le fond nocturne. */}
+          la typographie bordeaux du wordmark serait illisible sur le fond nocturne.
+          Encastré, l'accueil porte déjà le sien. */}
+      {!encastre && (
       <motion.footer
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
@@ -412,6 +430,7 @@ export default function LoginScreen() {
           </p>
         </Colonne>
       </motion.footer>
+      )}
     </div>
   );
 }

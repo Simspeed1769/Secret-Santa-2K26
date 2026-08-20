@@ -1,0 +1,1401 @@
+[
+  {
+    "jour": 1,
+    "slides": [
+      {
+        "day": 1,
+        "type": "image",
+        "image": "/images/story/jour1/Accueil-Video.webp"
+      },
+      {
+        "day": 1,
+        "type": "video",
+        "url": "https://www.youtube.com/embed/qluoN6wVXCU"
+      }
+    ]
+  },
+  {
+    "jour": 2,
+    "slides": [
+      {
+        "day": 2,
+        "type": "image",
+        "image": "/images/story/jour2/Accueil-Quizz.webp"
+      },
+      {
+        "day": 2,
+        "type": "boostSlide",
+        "image": "/images/story/jour2/Activer-Boost.webp"
+      },
+      {
+        "day": 2,
+        "type": "image",
+        "image": "/images/story/jour2/Confirmation-Boost.webp"
+      },
+      {
+        "day": 2,
+        "type": "poll",
+        "image": "/images/story/jour2/Contenu-Quizz.webp",
+        "question": "Assurances insolites, laquelle de ces assurances existe ? ",
+        "options": [
+          "Une assurance contre les enlèvements extraterrestres",
+          "Une assurance dommage si vous rencontrez Bigfoot",
+          "Une assurance contre la perte de cheveux",
+          "Une assurance pour le père Noël en cas de retard des cadeaux"
+        ],
+        "correctIndex": 0,
+        "points": 4
+      },
+      {
+        "day": 2,
+        "type": "poll",
+        "image": "/images/story/jour2/Contenu-Quizz.webp",
+        "question": "Assurance de stars, laquelle de ces propositions est fausse ? (1M€ = 1 million d'euros)",
+        "options": [
+          "Julia Roberts a assuré son sourire pour 30 M€",
+          "Miley Cyrus a assuré sa langue pour 1 M€",
+          "Cristiano Ronaldo a assuré ses jambes pour 105 M€",
+          "Taylor Swift a assuré sa voix pour 45 M€"
+        ],
+        "correctIndex": 3,
+        "points": 4
+      },
+      {
+        "day": 2,
+        "type": "poll",
+        "image": "/images/story/jour2/Contenu-Quizz.webp",
+        "question": "Parmi ces 4 propositions laquelle est fausse ?",
+        "options": [
+          "Le zoo de Beauval a souscrit une asurance décès pour deux pandas géants prêtés par la chine",
+          "En Suède, 80% des animaux de compagnie sont couverts par une assurance",
+          "La valeur d'un sinistre dans le cadre d'assurance pour les animaux de compagnie est en moyenne de 250€",
+          "En france, les races de chiens les plus couvertes sont le Bouledogue français (17%) et le Berger Australien (15%)"
+        ],
+        "correctIndex": 2,
+        "points": 4
+      },
+      {
+        "day": 2,
+        "type": "poll",
+        "image": "/images/story/jour2/Contenu-Quizz.webp",
+        "question": "Parmi ces 4 propositions laquelle est fausse (1M€ = 1 million d'euros)",
+        "options": [
+          "Un œnologue a déjà assuré son odorat pour 5 M€",
+          "Un chirurgien peut assurer ses mains en tant qu'outil de travail",
+          "Un pilote de chasse a déjà assuré ses yeux pour 1 M€",
+          "Un pianiste a déjà assuré ses mains"
+        ],
+        "correctIndex": 2,
+        "points": 4
+      },
+      {
+        "day": 2,
+        "type": "poll",
+        "image": "/images/story/jour2/Contenu-Quizz.webp",
+        "question": "Au début des année 2000, combien y avait-il de mutuelles en France ? (Aujourd'hui nous sommes passés à moins de 300)",
+        "options": [
+          "Plus de 1500",
+          "Entre 1000 et 1500",
+          "Entre 500 et 1000",
+          "Moins de 500"
+        ],
+        "correctIndex": 0,
+        "points": 4
+      },
+      {
+        "day": 2,
+        "type": "image",
+        "image": "/images/story/Fin-Quizz.webp"
+      }
+    ]
+  },
+  {
+    "jour": 3,
+    "slides": [
+      {
+        "day": 3,
+        "type": "image",
+        "image": "/images/story/jour3/Wordle_page1_VF.webp"
+      },
+      {
+        "day": 3,
+        "type": "boostSlide",
+        "image": "/images/story/jour2/Activer-Boost.webp"
+      },
+      {
+        "day": 3,
+        "type": "image",
+        "image": "/images/story/jour2/Confirmation-Boost.webp"
+      },
+      {
+        "day": 3,
+        "type": "wordle",
+        "image": "/images/story/jour3/Fond-Wordle.webp",
+        "mot": [
+          "RATIO",
+          "PRIME",
+          "ACTIF",
+          "RENTE",
+          "BILAN"
+        ]
+      }
+    ]
+  },
+  {
+    "jour": 4,
+    "slides": [
+      {
+        "day": 4,
+        "type": "image",
+        "image": "/images/story/jour4/Sujet-Metier-1.webp"
+      },
+      {
+        "day": 4,
+        "type": "image",
+        "image": "/images/story/jour4/Sujet-Metier-2.webp"
+      },
+      {
+        "day": 4,
+        "type": "image",
+        "image": "/images/story/jour4/Sujet-Metier-3.webp"
+      },
+      {
+        "day": 4,
+        "type": "image",
+        "image": "/images/story/jour4/Sujet-Metier-4.webp"
+      },
+      {
+        "day": 4,
+        "type": "image",
+        "image": "/images/story/jour4/Sujet-Metier-5.webp"
+      },
+      {
+        "day": 4,
+        "type": "image",
+        "image": "/images/story/jour4/Sujet-Metier-6.webp"
+      },
+      {
+        "day": 4,
+        "type": "img_lien",
+        "image": "/images/story/jour4/Sujet-Metier-7.webp",
+        "imageUrl": "/images/story/jour4/Dossier.webp",
+        "iamgeAlt": "button",
+        "linkUrl": "https://forsides.fr/support-evenements-forsides-rentree-2025/",
+        "openInNewTab": true
+      }
+    ]
+  },
+  {
+    "jour": 5,
+    "slides": [
+      {
+        "day": 5,
+        "type": "image",
+        "image": "/images/story/Day-5/Regles-Mastermind.webp"
+      },
+      {
+        "day": 3,
+        "type": "boostSlide",
+        "image": "/images/story/jour2/Activer-Boost.webp"
+      },
+      {
+        "day": 3,
+        "type": "image",
+        "image": "/images/story/jour2/Confirmation-Boost.webp"
+      },
+      {
+        "day": 5,
+        "type": "mastermind"
+      }
+    ]
+  },
+  {
+    "jour": 6,
+    "slides": [
+      {
+        "day": 6,
+        "type": "image",
+        "image": "/images/story/jour6/Challenge-1.webp"
+      },
+      {
+        "day": 6,
+        "type": "image",
+        "image": "/images/story/jour6/Challenge-2.webp"
+      },
+      {
+        "day": 6,
+        "type": "image",
+        "image": "/images/story/jour6/Challenge-3.webp"
+      }
+    ]
+  },
+  {
+    "jour": 7,
+    "slides": [
+      {
+        "day": 7,
+        "type": "image",
+        "image": "/images/story/jour7/Accueil-Quizz.webp"
+      },
+      {
+        "day": 7,
+        "type": "boostSlide",
+        "image": "/images/story/jour2/Activer-Boost.webp"
+      },
+      {
+        "day": 7,
+        "type": "image",
+        "image": "/images/story/jour2/Confirmation-Boost.webp"
+      },
+      {
+        "day": 7,
+        "type": "poll",
+        "image": "/images/story/jour2/Contenu-Quizz.webp",
+        "question": "Combien sommes-nous à avoir commencé à Forsides en stage ou en alternance ?",
+        "options": [
+          "A. 27%",
+          "B. 48%",
+          "C. 62%"
+        ],
+        "correctIndex": 2,
+        "points": 4
+      },
+      {
+        "day": 7,
+        "type": "poll",
+        "image": "/images/story/jour2/Contenu-Quizz.webp",
+        "question": "Combien sommes-nous à ne pas pouvoir commencer la journée sans un café ?",
+        "options": [
+          "A. 40%",
+          "B. 50%",
+          "C. 60%"
+        ],
+        "correctIndex": 1,
+        "points": 4
+      },
+      {
+        "day": 7,
+        "type": "poll",
+        "image": "/images/story/jour2/Contenu-Quizz.webp",
+        "question": "Combien sommes-nous à avoir déjà couru un marathon ou un semi-marathon ? ",
+        "options": [
+          "A. 31%",
+          "B. 43%",
+          "C. 50%"
+        ],
+        "correctIndex": 0,
+        "points": 4
+      },
+      {
+        "day": 7,
+        "type": "poll",
+        "image": "/images/story/jour2/Contenu-Quizz.webp",
+        "question": "Combien sommes-nous à faire une collection quelle qu'elle soit ?",
+        "options": [
+          "A. 26%",
+          "B. 41%",
+          "C. 60%"
+        ],
+        "correctIndex": 1,
+        "points": 4
+      },
+      {
+        "day": 7,
+        "type": "poll",
+        "image": "/images/story/jour2/Contenu-Quizz.webp",
+        "question": "Combien sommes-nous à faire ou avoir fait du bénévolat ?",
+        "options": [
+          "A. 59%",
+          "B. 69%",
+          "C. 79%"
+        ],
+        "correctIndex": 2,
+        "points": 4
+      }
+    ]
+  },
+  {
+    "jour": 8,
+    "slides": [
+      {
+        "day": 8,
+        "type": "image",
+        "image": "/images/story/jour8/Locaux-Forsides-1.webp"
+      },
+      {
+        "day": 8,
+        "type": "image",
+        "image": "/images/story/jour8/Locaux-Forsides-2.webp"
+      },
+      {
+        "day": 8,
+        "type": "image",
+        "image": "/images/story/jour8/Locaux-Forsides-3.webp"
+      },
+      {
+        "day": 8,
+        "type": "image",
+        "image": "/images/story/jour8/Locaux-Forsides-4.webp"
+      },
+      {
+        "day": 8,
+        "type": "image",
+        "image": "/images/story/jour8/Locaux-Forsides-5.webp"
+      }
+    ]
+  },
+  {
+    "jour": 9,
+    "slides": [
+      {
+        "day": 9,
+        "type": "image",
+        "image": "/images/story/jour9/Accueil-Quizz.webp"
+      },
+      {
+        "day": 9,
+        "type": "boostSlide",
+        "image": "/images/story/jour2/Activer-Boost.webp"
+      },
+      {
+        "day": 9,
+        "type": "image",
+        "image": "/images/story/jour2/Confirmation-Boost.webp"
+      },
+      {
+        "day": 9,
+        "type": "poll",
+        "image": "/images/story/jour2/Contenu-Quizz.webp",
+        "question": "Que signifie l’acronyme I.A.R.D ?",
+        "options": [
+          "A. Incendies Accidents Risques Divers",
+          "B. Incidents Accidents Risques Divers ",
+          "C. Incendies Accidents Risques Durables",
+          "D. Incidents Accidents Risques Durables"
+        ],
+        "correctIndex": 0,
+        "points": 4
+      },
+      {
+        "day": 9,
+        "type": "poll",
+        "image": "/images/story/jour2/Contenu-Quizz.webp",
+        "question": "En quelle année la norme Solvabilité 2 a-t-elle été mise en place ? ",
+        "options": [
+          "A. 2015",
+          "B. 2016",
+          "C. 2017",
+          "D. 2018"
+        ],
+        "correctIndex": 1,
+        "points": 4
+      },
+      {
+        "day": 9,
+        "type": "poll",
+        "image": "/images/story/jour2/Contenu-Quizz.webp",
+        "question": "Quel grand principe caractérise une entreprise d’assurance par rapport à une entreprise conventionnelle ?",
+        "options": [
+          "A. L’inversion du cycle de production",
+          "B. Une entreprise d’assurance est une entreprise de voleurs",
+          "C. Une entreprise d’assurance emploie des actuaires",
+          "D. Une entreprise d’assurance vend des biens"
+        ],
+        "correctIndex": 0,
+        "points": 4
+      },
+      {
+        "day": 9,
+        "type": "poll",
+        "image": "/images/story/jour2/Contenu-Quizz.webp",
+        "question": "Au bout de combien d’années obtient-on une exonération d'impôt sur des plus-values en assurance vie ?",
+        "options": [
+          "A. 5 ans",
+          "B. 6 ans",
+          "C. 8 ans",
+          "D. 10 ans"
+        ],
+        "correctIndex": 2,
+        "points": 4
+      },
+      {
+        "day": 9,
+        "type": "poll",
+        "image": "/images/story/jour2/Contenu-Quizz.webp",
+        "question": "Quelle équation permet d’estimer la valeur d’un dérivé en Finance ?",
+        "options": [
+          "A. L’équation de Maxwell",
+          "B. L’équation de Navier-Stokes",
+          "C. L’équation de Black-Scholes",
+          "D. L’équation de Schrödinger"
+        ],
+        "correctIndex": 2,
+        "points": 4
+      }
+    ]
+  },
+  {
+    "jour": 10,
+    "slides": [
+      {
+        "day": 10,
+        "type": "image",
+        "image": "/images/story/jour10/RSE-MP-1.webp"
+      },
+      {
+        "day": 10,
+        "type": "image",
+        "image": "/images/story/jour10/RSE-MP-2.webp"
+      },
+      {
+        "day": 10,
+        "type": "img_lien",
+        "image": "/images/story/jour10/RSE-MP-3.webp",
+        "imageUrl": "/images/story/jour10/img-button.webp",
+        "iamgeAlt": "Lien de téléchargement",
+        "linkUrl": "https://smartlink.ausha.co/les-voix-de-l-actuariat/risques-climatiques-extremes-l-expertise-actuarielle-mobilisee-pour-l-assurabilite",
+        "openInNewTab": true
+      }
+    ]
+  },
+  {
+    "jour": 11,
+    "slides": [
+      {
+        "day": 11,
+        "type": "image",
+        "image": "/images/story/jour11/sujet-metier-1.webp"
+      },
+      {
+        "day": 11,
+        "type": "image",
+        "image": "/images/story/jour11/sujet-metier-2.webp"
+      },
+      {
+        "day": 11,
+        "type": "img_lien",
+        "image": "/images/story/jour11/sujet-metier-3.webp",
+        "text": "Télécharger le support",
+        "linkUrl": "https://www.institutdesactuaires.com/global/gene/link.php?doc_id=19844&fg=1",
+        "openInNewTab": true
+      },
+      {
+        "day": 11,
+        "type": "img_lien",
+        "image": "/images/story/jour11/sujet-metier-4.webp",
+        "text": "Télécharger le support",
+        "linkUrl": "https://www.institutdesactuaires.com/global/gene/link.php?doc_id=19839&fg=1",
+        "openInNewTab": true
+      },
+      {
+        "day": 11,
+        "type": "image",
+        "image": "/images/story/jour11/sujet-metier-5.webp"
+      }
+    ]
+  },
+  {
+    "jour": 12,
+    "slides": [
+      {
+        "day": 12,
+        "type": "image",
+        "image": "/images/story/jour12/Sudoku.webp"
+      },
+      {
+        "day": 12,
+        "type": "boostSlide",
+        "image": "/images/story/jour2/Activer-Boost.webp"
+      },
+      {
+        "day": 12,
+        "type": "image",
+        "image": "/images/story/jour2/Confirmation-Boost.webp"
+      },
+      {
+        "day": 12,
+        "type": "sudoku",
+        "grille": [
+          [
+            [
+              0,
+              0,
+              0,
+              3,
+              2,
+              0
+            ],
+            [
+              0,
+              0,
+              4,
+              0,
+              0,
+              1
+            ],
+            [
+              0,
+              0,
+              5,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              6,
+              0,
+              0
+            ],
+            [
+              5,
+              0,
+              0,
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              3,
+              2,
+              0,
+              0,
+              0
+            ]
+          ],
+          [
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              4,
+              0,
+              5,
+              0,
+              0
+            ],
+            [
+              3,
+              0,
+              1,
+              0,
+              6,
+              0
+            ],
+            [
+              2,
+              0,
+              0,
+              0,
+              1,
+              0
+            ],
+            [
+              1,
+              0,
+              0,
+              0,
+              3,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          [
+            [
+              0,
+              0,
+              3,
+              4,
+              0,
+              0
+            ],
+            [
+              0,
+              2,
+              0,
+              0,
+              5,
+              0
+            ],
+            [
+              0,
+              1,
+              0,
+              0,
+              6,
+              0
+            ],
+            [
+              0,
+              0,
+              4,
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              1,
+              2,
+              0,
+              0
+            ]
+          ],
+          [
+            [
+              0,
+              0,
+              3,
+              4,
+              0,
+              0
+            ],
+            [
+              0,
+              2,
+              0,
+              0,
+              5,
+              0
+            ],
+            [
+              1,
+              0,
+              0,
+              0,
+              0,
+              6
+            ],
+            [
+              0,
+              0,
+              4,
+              3,
+              0,
+              0
+            ],
+            [
+              0,
+              5,
+              0,
+              0,
+              2,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          [
+            [
+              3,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              2,
+              0,
+              0,
+              1,
+              0
+            ],
+            [
+              1,
+              0,
+              0,
+              2,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              6,
+              0,
+              0,
+              4
+            ],
+            [
+              0,
+              4,
+              0,
+              0,
+              5,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              6
+            ]
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "jour": 13,
+    "slides": [
+      {
+        "day": 13,
+        "type": "image",
+        "image": "/images/story/jour1/Accueil-Video.webp"
+      },
+      {
+        "day": 13,
+        "type": "video",
+        "url": "https://www.youtube.com/embed/CI2k6nQZOeo"
+      }
+    ]
+  },
+  {
+    "jour": 14,
+    "slides": [
+      {
+        "day": 14,
+        "type": "image",
+        "image": "/images/story/jour14/Accueil-jeu.webp"
+      },
+      {
+        "day": 14,
+        "type": "boostSlide",
+        "image": "/images/story/jour2/Activer-Boost.webp"
+      },
+      {
+        "day": 14,
+        "type": "image",
+        "image": "/images/story/jour2/Confirmation-Boost.webp"
+      },
+      {
+        "day": 14,
+        "type": "image_quizz",
+        "question": "Quelle image a été générée par IA ?",
+        "options": [
+          {
+            "image": "/images/story/Day-14/q1_option1.webp",
+            "text": "Option 1"
+          },
+          {
+            "image": "/images/story/Day-14/q1_option2.webp",
+            "text": "Option 2"
+          },
+          {
+            "image": "/images/story/Day-14/q1_option3.webp",
+            "text": "Option 3"
+          },
+          {
+            "image": "/images/story/Day-14/q1_option4.webp",
+            "text": "Option 4"
+          }
+        ],
+        "correctIndex": 3,
+        "points": 10
+      },
+      {
+        "day": 14,
+        "type": "image_quizz",
+        "question": "Quelle image a été générée par IA ?",
+        "options": [
+          {
+            "image": "/images/story/Day-14/q2_option1.webp",
+            "text": "Option 1"
+          },
+          {
+            "image": "/images/story/Day-14/q2_option2.webp",
+            "text": "Option 2"
+          },
+          {
+            "image": "/images/story/Day-14/q2_option3.webp",
+            "text": "Option 3"
+          },
+          {
+            "image": "/images/story/Day-14/q2_option4.webp",
+            "text": "Option 4"
+          }
+        ],
+        "correctIndex": 1,
+        "points": 10
+      },
+      {
+        "day": 14,
+        "type": "image_quizz",
+        "question": "Quelle image a été générée par IA ?",
+        "options": [
+          {
+            "image": "/images/story/Day-14/q3_option1.webp",
+            "text": "Option 1"
+          },
+          {
+            "image": "/images/story/Day-14/q3_option2.webp",
+            "text": "Option 2"
+          },
+          {
+            "image": "/images/story/Day-14/q3_option3.webp",
+            "text": "Option 3"
+          },
+          {
+            "image": "/images/story/Day-14/q3_option4.webp",
+            "text": "Option 4"
+          }
+        ],
+        "correctIndex": 1,
+        "points": 10
+      },
+      {
+        "day": 14,
+        "type": "image",
+        "image": "/images/story/jour14/Fin-jeu.webp"
+      }
+    ]
+  },
+  {
+    "jour": 15,
+    "slides": [
+      {
+        "day": 15,
+        "type": "image",
+        "image": "/images/story/jour15/Retrospective-1.webp"
+      },
+      {
+        "day": 15,
+        "type": "image",
+        "image": "/images/story/jour15/Retrospective-2.webp"
+      },
+      {
+        "day": 15,
+        "type": "image",
+        "image": "/images/story/jour15/Retrospective-3.webp"
+      },
+      {
+        "day": 15,
+        "type": "image",
+        "image": "/images/story/jour15/Retrospective-4.webp"
+      }
+    ]
+  },
+  {
+    "jour": 16,
+    "slides": [
+      {
+        "day": 16,
+        "type": "image",
+        "image": "/images/story/jour1/Accueil-Video.webp"
+      },
+      {
+        "day": 16,
+        "type": "video",
+        "url": "https://www.youtube.com/embed/DwqbuemcXdA?"
+      }
+    ]
+  },
+  {
+    "jour": 17,
+    "slides": [
+      {
+        "day": 17,
+        "type": "image",
+        "image": "/images/story/jour17/Accueil-jeu.webp"
+      },
+      {
+        "day": 17,
+        "type": "boostSlide",
+        "image": "/images/story/jour17/Derniers-Boost.webp"
+      },
+      {
+        "day": 17,
+        "type": "image",
+        "image": "/images/story/jour2/Confirmation-Boost.webp"
+      },
+      {
+        "day": 17,
+        "type": "memory"
+      }
+    ]
+  },
+  {
+    "jour": 18,
+    "slides": [
+      {
+        "day": 18,
+        "type": "image",
+        "image": "/images/story/jour18/Sujet-Metier-1.webp"
+      },
+      {
+        "day": 18,
+        "type": "image",
+        "image": "/images/story/jour18/Sujet-Metier-2.webp"
+      },
+      {
+        "day": 18,
+        "type": "image",
+        "image": "/images/story/jour18/Sujet-Metier-3.webp"
+      },
+      {
+        "day": 18,
+        "type": "image",
+        "image": "/images/story/jour18/Sujet-Metier-4.webp"
+      }
+    ]
+  },
+  {
+    "jour": 19,
+    "slides": [
+      {
+        "day": 19,
+        "type": "image",
+        "image": "/images/story/jour19/Calcul-Mental.webp"
+      },
+      {
+        "day": 19,
+        "type": "boostSlide",
+        "image": "/images/story/jour17/Derniers-Boost.webp"
+      },
+      {
+        "day": 19,
+        "type": "image",
+        "image": "/images/story/jour2/Confirmation-Boost.webp"
+      },
+      {
+        "day": 19,
+        "type": "CalculMental"
+      }
+    ]
+  },
+  {
+    "jour": 20,
+    "slides": [
+      {
+        "day": 20,
+        "type": "image",
+        "image": "/images/story/jour1/Accueil-Video.webp"
+      },
+      {
+        "day": 20,
+        "type": "video",
+        "url": "https://www.youtube.com/embed/yyyvETavZsQ"
+      }
+    ]
+  },
+  {
+    "jour": 21,
+    "slides": [
+      {
+        "day": 21,
+        "type": "image",
+        "image": "/images/story/jour7/Accueil-Quizz.webp"
+      },
+      {
+        "day": 21,
+        "type": "boostSlide",
+        "image": "/images/story/jour17/Derniers-Boost.webp"
+      },
+      {
+        "day": 21,
+        "type": "image",
+        "image": "/images/story/jour2/Confirmation-Boost.webp"
+      },
+      {
+        "day": 21,
+        "type": "poll",
+        "image": "/images/story/jour2/Contenu-Quizz.webp",
+        "question": "Combien sommes-nous à lire plus de 10 livres par an ?",
+        "options": [
+          "A. 30%",
+          "B. 45%",
+          "C. 60%"
+        ],
+        "correctIndex": 1,
+        "points": 4
+      },
+      {
+        "day": 21,
+        "type": "poll",
+        "image": "/images/story/jour2/Contenu-Quizz.webp",
+        "question": "Combien sommes-nous à être nés en dehors de Paris ?",
+        "options": [
+          "A. 48%",
+          "B. 64%",
+          "C. 86%"
+        ],
+        "correctIndex": 2,
+        "points": 4
+      },
+      {
+        "day": 21,
+        "type": "poll",
+        "image": "/images/story/jour2/Contenu-Quizz.webp",
+        "question": "Combien sommes-nous à pratiquer un sport collectif ?",
+        "options": [
+          "A. 21%",
+          "B. 31%",
+          "C. 41%"
+        ],
+        "correctIndex": 0,
+        "points": 4
+      },
+      {
+        "day": 21,
+        "type": "poll",
+        "image": "/images/story/jour2/Contenu-Quizz.webp",
+        "question": "Combien sommes-nous à venir occasionnellement à pieds ou en vélo au travail ?",
+        "options": [
+          "A. 33%",
+          "B. 45%",
+          "C. 57%"
+        ],
+        "correctIndex": 0,
+        "points": 4
+      },
+      {
+        "day": 21,
+        "type": "poll",
+        "image": "/images/story/jour2/Contenu-Quizz.webp",
+        "question": "Combien sommes-nous à posséder un ou des animaux des compagnie",
+        "options": [
+          "A. 16%",
+          "B. 36%",
+          "C. 56%"
+        ],
+        "correctIndex": 1,
+        "points": 4
+      },
+      {
+        "day": 21,
+        "type": "image",
+        "image": "/images/story/Fin-Quizz.webp"
+      }
+    ]
+  },
+  {
+    "jour": 22,
+    "slides": [
+      {
+        "day": 22,
+        "type": "image",
+        "image": "/images/story/jour22/For-Move-1.webp"
+      },
+      {
+        "day": 22,
+        "type": "image",
+        "image": "/images/story/jour22/For-Move-2.webp"
+      },
+      {
+        "day": 22,
+        "type": "image",
+        "image": "/images/story/jour22/For-Move-3.webp"
+      },
+      {
+        "day": 22,
+        "type": "image",
+        "image": "/images/story/jour22/For-Move-4.webp"
+      },
+      {
+        "day": 22,
+        "type": "image",
+        "image": "/images/story/jour22/Challenge-Monceau-2.webp"
+      },
+      {
+        "day": 22,
+        "type": "image",
+        "image": "/images/story/jour22/Challenge-Monceau-1.webp"
+      }
+    ]
+  },
+  {
+    "jour": 23,
+    "slides": [
+      {
+        "day": 23,
+        "type": "image",
+        "image": "/images/story/jour23/Jour-special.webp"
+      },
+      {
+        "day": 23,
+        "type": "jumpChoice",
+        "title": "Choisissez votre défi",
+        "scoreMultiplier": 2,
+        "image": "/images/story/jour23/Fonds-Slide-Choix.webp",
+        "options": [
+          {
+            "label": "Wordle",
+            "goto": 3
+          },
+          {
+            "label": "Mastermind",
+            "goto": 5
+          },
+          {
+            "label": "Memory",
+            "goto": 7
+          },
+          {
+            "label": "Sudoku",
+            "goto": 9
+          },
+          {
+            "label": "Calcul Mental",
+            "goto": 11
+          }
+        ]
+      },
+      {
+        "day": 23,
+        "type": "image",
+        "image": "/images/story/jour3/Wordle_page1_VF.webp"
+      },
+      {
+        "day": 23,
+        "type": "wordle",
+        "image": "/images/story/jour3/Fond-Wordle.webp",
+        "mot": [
+          "SANTE",
+          "DETTE",
+          "FONDS",
+          "FRAIS",
+          "BONUS",
+          "MALUS"
+        ]
+      },
+      {
+        "day": 23,
+        "type": "image",
+        "image": "/images/story/Day-5/Regles-Mastermind.webp"
+      },
+      {
+        "day": 23,
+        "type": "mastermind2"
+      },
+      {
+        "day": 23,
+        "type": "image",
+        "image": "/images/story/jour17/Accueil-jeu.webp"
+      },
+      {
+        "day": 23,
+        "type": "memory"
+      },
+      {
+        "day": 23,
+        "type": "image",
+        "image": "/images/story/jour12/Sudoku.webp"
+      },
+      {
+        "day": 23,
+        "type": "sudoku",
+        "grille": [
+          [
+            [
+              3,
+              5,
+              0,
+              0,
+              0,
+              6
+            ],
+            [
+              4,
+              1,
+              0,
+              0,
+              5,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              4,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              3,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              2,
+              0,
+              0,
+              3,
+              1
+            ],
+            [
+              1,
+              0,
+              0,
+              0,
+              6,
+              4
+            ]
+          ],
+          [
+            [
+              0,
+              4,
+              0,
+              1,
+              0,
+              0
+            ],
+            [
+              1,
+              2,
+              3,
+              4,
+              5,
+              0
+            ],
+            [
+              0,
+              6,
+              0,
+              2,
+              0,
+              0
+            ],
+            [
+              2,
+              3,
+              4,
+              5,
+              6,
+              0
+            ],
+            [
+              0,
+              5,
+              0,
+              3,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          [
+            [
+              0,
+              2,
+              3,
+              4,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0,
+              0,
+              2,
+              3
+            ],
+            [
+              2,
+              0,
+              0,
+              0,
+              0,
+              4
+            ],
+            [
+              3,
+              0,
+              0,
+              0,
+              0,
+              5
+            ],
+            [
+              4,
+              5,
+              0,
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              6,
+              5,
+              4,
+              0
+            ]
+          ]
+        ]
+      },
+      {
+        "day": 23,
+        "type": "image",
+        "image": "/images/story/jour19/Calcul-Mental.webp"
+      },
+      {
+        "day": 23,
+        "type": "CalculMental2"
+      }
+    ]
+  },
+  {
+    "jour": 24,
+    "slides": [
+      {
+        "day": 24,
+        "type": "image",
+        "image": "/images/story/jour1/Accueil-Video.webp"
+      },
+      {
+        "day": 24,
+        "type": "video",
+        "url": "https://www.youtube.com/embed/75j9fA1PeuQ"
+      }
+    ]
+  }
+]

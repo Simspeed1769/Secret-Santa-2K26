@@ -36,6 +36,8 @@ type Champ = { cle: string; libelle: string; long?: boolean };
 
 /** Les champs attendus par type. Ajouter un type de contenu, c'est ajouter une ligne. */
 const CHAMPS: Record<DayType, Champ[]> = {
+  // La story se compose de diapositives, pas de champs : elle s'édite ailleurs.
+  story: [{ cle: 'title', libelle: 'Titre de la journée' }],
   quiz: [
     { cle: 'question', libelle: 'Question', long: true },
     { cle: 'explanation', libelle: 'Explication, affichée après la réponse', long: true },

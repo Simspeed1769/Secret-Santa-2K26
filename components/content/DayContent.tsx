@@ -2,6 +2,7 @@
 
 import { motion } from 'motion/react';
 import GameHost from '@/components/content/GameHost';
+import StoryViewer from '@/components/content/StoryViewer';
 import QuizCard from '@/components/content/QuizCard';
 import { SPRING } from '@/lib/motion';
 import type {
@@ -10,6 +11,7 @@ import type {
   GamePayload,
   InfoPayload,
   QuizPayloadPublic,
+  StoryPayloadPublic,
 } from '@/lib/types';
 
 /** Aiguillage par type de contenu.
@@ -21,6 +23,7 @@ export const LIBELLE_TYPE: Record<DayContentType['type'], string> = {
   game: 'Jeu',
   info: 'Le saviez-vous',
   challenge: 'Défi du jour',
+  story: 'La journée',
 };
 
 function CarteLecture({
@@ -84,6 +87,16 @@ export default function DayContent({
     case 'game':
       return (
         <GameHost payload={content.payload as GamePayload} onComplete={onComplete} onQuit={onQuit} />
+      );
+
+    case 'story':
+      // La story interroge le serveur à chaque sondage : elle a besoin du jour.
+      return (
+        <StoryViewer
+          day={content.day}
+          payload={content.payload as StoryPayloadPublic}
+          onTermine={onComplete}
+        />
       );
   }
 }

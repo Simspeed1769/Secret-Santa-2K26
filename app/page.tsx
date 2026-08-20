@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import IntroSequence from '@/components/intro/IntroSequence';
-import LoginScreen from '@/components/auth/LoginScreen';
+import Accueil from '@/components/accueil/Accueil';
 import Calendar from '@/components/calendar/Calendar';
 import DevPanel from '@/components/ui/DevPanel';
 import { useAuth } from '@/components/auth/AuthProvider';
@@ -47,7 +47,7 @@ export default function Page() {
 
       {intro === false && !loading && (
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.4 }}>
-          {user ? <Calendar /> : <LoginScreen />}
+          {user ? <Calendar /> : <Accueil />}
         </motion.div>
       )}
 

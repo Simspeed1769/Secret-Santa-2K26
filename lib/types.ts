@@ -1,7 +1,7 @@
 /** Types partagés client / serveur. Aucun contenu de jour n'est décrit en dur ici :
  *  le payload vit dans Firestore (règle 2 de CLAUDE.md). */
 
-export type DayType = 'quiz' | 'game' | 'info' | 'challenge';
+export type DayType = 'quiz' | 'game' | 'info' | 'challenge' | 'story';
 
 /** `locked` = jour futur, le navigateur n'en connaît rien d'autre que le numéro. */
 export type DayStatus = 'locked' | 'today' | 'open';
@@ -10,7 +10,7 @@ export type DayStatus = 'locked' | 'today' | 'open';
 export interface DayDoc {
   day: number;
   type: DayType;
-  payload: QuizPayload | InfoPayload | GamePayload | ChallengePayload;
+  payload: QuizPayload | InfoPayload | GamePayload | ChallengePayload | StoryPayload;
 }
 
 /** Le quiz tel qu'il est stocké : la solution en fait partie. Ce type ne doit jamais
@@ -55,6 +55,94 @@ export interface ChallengePayload {
   deadline?: string;
 }
 
+/* -------------------------------------------------------------------- story --- */
+
+/** Le format hérité de l'édition précédente : une journée n'est pas *un* contenu
+ *  mais une suite de plein-écrans qu'on fait défiler, à la manière d'une story.
+ *
+ *  On le reprend tel quel parce qu'il porte le contenu réel du cabinet — des
+ *  visuels composés par un graphiste, pas du texte qu'on pourrait remettre en page.
+ *  Ce qui change, c'est tout le reste : le rendu, les transitions, les jeux. */
+export type SlideType = 'image' | 'video' | 'poll' | 'boost' | 'lien' | 'jeu' | 'choix';
+
+export interface SlideImage {
+  type: 'image';
+  image: string;
+}
+
+export interface SlideVideo {
+  type: 'video';
+  url: string;
+}
+
+/** Question à choix. `correctIndex` ne franchit jamais la frontière du serveur.
+ *  `options` porte soit des libellés, soit des visuels (l'ancien « image_quizz »). */
+export interface SlidePoll {
+  type: 'poll';
+  image?: string;
+  question: string;
+  options: string[];
+  visuels?: string[];
+  correctIndex: number;
+  points: number;
+}
+
+/** Le pari de l'édition précédente : doubler la mise avant une épreuve. */
+export interface SlideBoost {
+  type: 'boost';
+  image?: string;
+  multiplicateur: number;
+}
+
+export interface SlideLien {
+  type: 'lien';
+  image: string;
+  vignette?: string;
+  url: string;
+}
+
+/** Un jeu du catalogue, monté dans la story. `config` peut contenir une solution :
+ *  elle est expurgée comme le reste. */
+export interface SlideJeu {
+  type: 'jeu';
+  key: string;
+  image?: string;
+  config?: Record<string, unknown>;
+}
+
+/** Le joueur choisit son épreuve : chaque option saute à un index de la story. */
+export interface SlideChoix {
+  type: 'choix';
+  image?: string;
+  title: string;
+  multiplicateur?: number;
+  options: { label: string; vers: number }[];
+}
+
+export type Slide =
+  | SlideImage
+  | SlideVideo
+  | SlidePoll
+  | SlideBoost
+  | SlideLien
+  | SlideJeu
+  | SlideChoix;
+
+export interface StoryPayload {
+  title: string;
+  slides: Slide[];
+}
+
+/** La story telle que le navigateur la reçoit : sans `correctIndex`, sans solution. */
+export type SlidePublic =
+  | Exclude<Slide, SlidePoll>
+  | (Omit<SlidePoll, 'correctIndex'> & { correctIndex?: never });
+
+export interface StoryPayloadPublic {
+  title: string;
+  slides: SlidePublic[];
+}
+
 /** Ce que `GET /api/days` renvoie : un statut, jamais un indice sur le contenu. */
 export interface DaySummary {
   day: number;
@@ -74,7 +162,7 @@ export interface CalendarState {
 
 /** Ce que `GET /api/days/[day]` renvoie, et seulement pour un jour déverrouillé. */
 /** Ce que le navigateur reçoit : les mêmes formes, expurgées de toute solution. */
-export type PayloadPublic = QuizPayloadPublic | InfoPayload | GamePayload | ChallengePayload;
+export type PayloadPublic = QuizPayloadPublic | InfoPayload | GamePayload | ChallengePayload | StoryPayloadPublic;
 
 export interface DayContent {
   day: number;
