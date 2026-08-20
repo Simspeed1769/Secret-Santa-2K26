@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import { fitCanvas, getQuality, onFrame } from '@/lib/raf';
+import { propagerOnde } from '@/lib/vent';
 import { useMouvementReduit } from '@/lib/mouvement';
 
 /** Éclat de particules dorées, monté une seule fois à la racine.
@@ -31,6 +32,11 @@ let enabled = true;
 /** Émet une gerbe dorée aux coordonnées écran données. */
 export function burst(x: number, y: number, count = 40): void {
   if (!enabled) return;
+
+  // La porte ne se contente pas d'émettre des paillettes : elle déplace l'air.
+  // Les flocons alentour sont repoussés, et c'est ce lien entre deux systèmes
+  // indépendants qui fait croire à un espace physique.
+  propagerOnde(x, y, count / 44);
   const n = Math.round(count * getQuality());
   for (let i = 0; i < n; i += 1) {
     const index = head;

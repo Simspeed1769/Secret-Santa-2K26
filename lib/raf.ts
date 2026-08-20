@@ -6,6 +6,7 @@
  *  la densité de flocons baisse toute seule plutôt que de faire tomber le framerate. */
 
 import { lisserInclinaison } from '@/lib/inclinaison';
+import { avancerOndes, souffler } from '@/lib/vent';
 
 export type FrameHandler = (dtMs: number, nowMs: number) => void;
 
@@ -44,6 +45,12 @@ function loop(now: number): void {
   // Une seule interpolation de l'inclinaison par frame, avant que les couches ne
   // la lisent : sinon chaque canvas lisserait de son côté et les plans dériveraient.
   lisserInclinaison();
+
+  // Un seul vent pour toute la scène, un seul jeu d'ondes : les systèmes lisent
+  // le même état, donc ils réagissent ensemble. C'est là que la scène devient
+  // un lieu plutôt qu'une pile de calques.
+  souffler(dt);
+  avancerOndes(dt);
 
   for (const handler of handlers) handler(dt, now);
 

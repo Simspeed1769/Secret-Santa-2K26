@@ -1,6 +1,9 @@
 'use client';
 
-import { motion } from 'motion/react';
+import { useEffect } from 'react';
+import { motion, useMotionValue } from 'motion/react';
+import { onFrame } from '@/lib/raf';
+import { vent } from '@/lib/vent';
 import type { DoorPosition } from '@/components/calendar/trail';
 import { EASE, SPRING } from '@/lib/motion';
 
@@ -14,6 +17,91 @@ import { EASE, SPRING } from '@/lib/motion';
  *  Le halo est posé en `mix-blend-mode: screen` : il passe donc **par-dessus** la
  *  neige du décor et l'éclaire au lieu de la masquer. C'est ce débordement sur les
  *  flocons qui donne l'impression d'une vraie source, pas d'un point dessiné. */
+
+/** Le balancement des ampoules.
+ *
+ *  Elles pendent au même fil, donc elles subissent le même vent — mais pas au même
+ *  instant : le décalage de phase par ampoule donne l'ondulation qui parcourt la
+ *  guirlande, exactement comme sur une vraie. Sans ce décalage, les vingt-quatre
+ *  ampoules bougeraient d'un bloc, ce qui trahirait la simulation.
+ */
+function useBalancement(index: number, reduced: boolean) {
+  const rotation = useMotionValue(0);
+
+  useEffect(() => {
+    if (reduced) return;
+    let temps = 0;
+    return onFrame((dt) => {
+      temps += dt / 1000;
+      const propre = Math.sin(temps * 1.15 + index * 0.7) * 1.6;
+      rotation.set(propre + vent.force * 13);
+    });
+  }, [index, reduced, rotation]);
+
+  return rotation;
+}
+
+function Ampoule({
+  pos,
+  allumee,
+  reduced,
+}: {
+  pos: DoorPosition;
+  allumee: boolean;
+  reduced: boolean;
+}) {
+  const rotation = useBalancement(pos.day, reduced);
+
+  return (
+    <motion.div
+      aria-hidden
+      className="pointer-events-none absolute"
+      style={{
+        left: pos.x,
+        top: pos.y - 52,
+        x: '-50%',
+        y: '-50%',
+        rotate: rotation,
+        transformOrigin: '50% -14px',
+      }}
+    >
+      {/* Débordement sur la neige : large, faible, en `screen`. */}
+      <motion.div
+        className="absolute left-1/2 top-1/2 h-[190px] w-[190px] -translate-x-1/2 -translate-y-1/2 rounded-full"
+        style={{
+          background:
+            'radial-gradient(circle, rgba(255,214,140,0.5) 0%, rgba(240,175,90,0.16) 38%, transparent 70%)',
+          mixBlendMode: 'screen',
+        }}
+        initial={false}
+        animate={
+          allumee
+            ? reduced
+              ? { opacity: 0.5, scale: 1 }
+              : { opacity: [0.42, 0.56, 0.42], scale: [0.96, 1.04, 0.96] }
+            : { opacity: 0, scale: 0.7 }
+        }
+        transition={
+          allumee && !reduced
+            ? { duration: 5.5 + (pos.day % 5) * 0.6, repeat: Infinity, ease: 'easeInOut' }
+            : { duration: 1.4, ease: EASE.entree }
+        }
+      />
+
+      {/* Le filament. */}
+      <motion.div
+        className="relative h-[9px] w-[9px] rounded-full"
+        style={{
+          background:
+            'radial-gradient(circle at 40% 35%, #FFF6E2 0%, #FFD68C 45%, #E0952F 100%)',
+        }}
+        initial={false}
+        animate={{ opacity: allumee ? 1 : 0.14, scale: allumee ? 1 : 0.7 }}
+        transition={reduced ? { duration: 0.25 } : SPRING.pop}
+      />
+    </motion.div>
+  );
+}
 
 export default function Guirlande({
   positions,
@@ -78,53 +166,10 @@ export default function Guirlande({
       </svg>
 
       {/* Les ampoules. Hors du SVG : elles ont besoin d'un mélange que le SVG
-          ne sait pas faire proprement. */}
-      {positions.map((pos) => {
-        const allumee = allumees.has(pos.day);
-        return (
-          <div
-            key={pos.day}
-            aria-hidden
-            className="pointer-events-none absolute"
-            style={{ left: pos.x, top: pos.y - 52, transform: 'translate(-50%, -50%)' }}
-          >
-            {/* Débordement sur la neige : large, faible, en `screen`. */}
-            <motion.div
-              className="absolute left-1/2 top-1/2 h-[190px] w-[190px] -translate-x-1/2 -translate-y-1/2 rounded-full"
-              style={{
-                background:
-                  'radial-gradient(circle, rgba(255,214,140,0.5) 0%, rgba(240,175,90,0.16) 38%, transparent 70%)',
-                mixBlendMode: 'screen',
-              }}
-              initial={false}
-              animate={
-                allumee
-                  ? reduced
-                    ? { opacity: 0.5, scale: 1 }
-                    : { opacity: [0.42, 0.56, 0.42], scale: [0.96, 1.04, 0.96] }
-                  : { opacity: 0, scale: 0.7 }
-              }
-              transition={
-                allumee && !reduced
-                  ? { duration: 5.5 + (pos.day % 5) * 0.6, repeat: Infinity, ease: 'easeInOut' }
-                  : { duration: 1.4, ease: EASE.entree }
-              }
-            />
-
-            {/* Le filament. */}
-            <motion.div
-              className="relative h-[9px] w-[9px] rounded-full"
-              style={{
-                background:
-                  'radial-gradient(circle at 40% 35%, #FFF6E2 0%, #FFD68C 45%, #E0952F 100%)',
-              }}
-              initial={false}
-              animate={{ opacity: allumee ? 1 : 0.14, scale: allumee ? 1 : 0.7 }}
-              transition={reduced ? { duration: 0.25 } : SPRING.pop}
-            />
-          </div>
-        );
-      })}
+          ne sait pas faire proprement, et d'un balancement propre à chacune. */}
+      {positions.map((pos) => (
+        <Ampoule key={pos.day} pos={pos} allumee={allumees.has(pos.day)} reduced={reduced} />
+      ))}
     </>
   );
 }

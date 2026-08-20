@@ -16,7 +16,8 @@
     "planche": "node scripts/planche.mjs",
     "jeux": "node scripts/jeux.mjs",
     "demo": "node scripts/demo.mjs",
-    "arc": "node scripts/arc.mjs"
+    "arc": "node scripts/arc.mjs",
+    "carnet": "node scripts/carnet.mjs"
   },
   "dependencies": {
     "firebase": "^12.17.1",
@@ -34,6 +35,7 @@
     "@types/node": "^24.10.1",
     "@types/react": "^19.2.7",
     "@types/react-dom": "^19.2.4",
+    "docx": "^9.7.1",
     "firebase-tools": "^15.27.0",
     "playwright": "^1.62.1",
     "tailwindcss": "^4.3.3",

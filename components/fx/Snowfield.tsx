@@ -5,6 +5,7 @@ import { fitCanvas, getQuality, onFrame } from '@/lib/raf';
 import { useMouvementReduit } from '@/lib/mouvement';
 import { inclinaison } from '@/lib/inclinaison';
 import { abonnerFinale, type PhaseFinale } from '@/lib/finale';
+import { impulsion, vent } from '@/lib/vent';
 
 /** Neige en trois plans de profondeur, sur un seul canvas.
  *
@@ -56,6 +57,9 @@ interface Flake {
   phase: number;
   drift: number;
   scale: number;
+  /** Vitesse acquise — vent, rafales, ondes de choc. Elle s'amortit toute seule. */
+  vx: number;
+  vy: number;
 }
 
 function makeSprite(radius: number, teinte: [string, string, string]): HTMLCanvasElement {
@@ -124,6 +128,8 @@ export default function Snowfield({
           phase: Math.random() * Math.PI * 2,
           drift: 0.4 + Math.random() * 0.9,
           scale: 0.7 + Math.random() * 0.6,
+          vx: 0,
+          vy: 0,
         };
       }
     };
@@ -146,6 +152,8 @@ export default function Snowfield({
     const seDesabonner = abonnerFinale((p) => {
       phase = p;
     });
+
+    const poussee = { x: 0, y: 0 };
 
     let sinceRebuild = 0;
     let lastQuality = getQuality();
@@ -178,9 +186,28 @@ export default function Snowfield({
         const flake = flakes[i];
         const plane = PLANES[flake.plane];
 
+        // Chute propre, oscillation propre.
         flake.y += plane.speed * seconds * flake.scale * sens;
         flake.phase += seconds * flake.drift;
         flake.x += Math.sin(flake.phase) * 8 * seconds;
+
+        // Le vent : les plans lointains y résistent moins que les proches, ce qui
+        // creuse la profondeur sans qu'on ait rien à dessiner de plus.
+        flake.x += vent.force * (26 + plane.parallax * 1.6) * seconds;
+
+        // Les ondes de choc. On ne les calcule que pour les plans visibles de près :
+        // pousser un flocon d'un pixel dans le fond ne se voit pas et coûte autant.
+        if (flake.plane > 0) {
+          impulsion(flake.x, flake.y, poussee);
+          flake.vx += poussee.x * seconds;
+          flake.vy += poussee.y * seconds;
+        }
+
+        flake.x += flake.vx * seconds;
+        flake.y += flake.vy * seconds;
+        // Amortissement : l'air est visqueux, la poussée retombe en une seconde.
+        flake.vx *= 0.94;
+        flake.vy *= 0.94;
 
         if (flake.y - plane.radius * 2 > height) {
           flake.y = -plane.radius * 2;

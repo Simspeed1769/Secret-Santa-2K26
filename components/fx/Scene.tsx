@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
+import Aurore from '@/components/fx/Aurore';
+import Filantes from '@/components/fx/Filantes';
 import Hearth from '@/components/fx/Hearth';
 import Moon from '@/components/fx/Moon';
 import Sleigh from '@/components/fx/Sleigh';
@@ -11,8 +13,9 @@ import { abonnerFinale, type PhaseFinale } from '@/lib/finale';
 
 /** La scène : un seul décor plein écran, monté une fois pour toute l'application.
  *
- *  Ordre de peinture, du fond vers l'avant : lune, traîneau, foyer, neige, nuit,
- *  vignette, grain. Le traîneau passe donc devant la lune et derrière les flocons.
+ *  Ordre de peinture, du fond vers l'avant : aurore, lune, étoiles filantes, traîneau,
+ *  foyer, neige, nuit, vignette, grain. L'aurore est tout au fond — elle est le ciel,
+ *  pas un objet dans le ciel — et le traîneau passe devant la lune, derrière les flocons.
  *
  *  Le **voile de nuit** est la moitié de l'arc long : opaque au premier jour, il
  *  s'efface au fil des ampoules allumées. Sans lui, la guirlande qui s'allume ne se
@@ -32,7 +35,9 @@ export default function Scene() {
 
   return (
     <div aria-hidden className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
+      <Aurore />
       <Moon />
+      <Filantes />
       <Sleigh />
       <Hearth />
       <Snowfield intensity={1.15} />
