@@ -30,3 +30,11 @@ jdk-*/
 # Sorties de test et d'outillage
 playwright-report/
 test-results/
+
+# L'édition précédente, déposée pour référence. Elle contient une VRAIE clé privée
+# de compte de service Firebase (backend/firebase/firebase_config.json) ainsi qu'un
+# fichier de données personnelles (private_info.csv). Rien de tout cela ne doit
+# franchir le dépôt, ni maintenant ni par accident.
+Old_Secret_Forsides/
+*firebase_config*.json
+*private_info*.csv
