@@ -1,0 +1,153 @@
+@import 'tailwindcss';
+
+/* ---------------------------------------------------------------------------
+   Design system Forsides — « La Guirlande »
+   Le rouge de la marque EST le rouge de Noël : toute la palette est bâtie
+   dessus. La chaleur vient de la lumière (le foyer ambre en bas de scène),
+   jamais du sapin. Voir CLAUDE.md pour les règles d'usage.
+   --------------------------------------------------------------------------- */
+
+@theme {
+  --color-nuit: #0b1220;
+  --color-nuit-2: #131c2e;
+  --color-rouge: #e2342a;
+  --color-rouge-clair: #f05a50;
+  --color-bordeaux: #5c1a1b;
+  --color-ambre: #f0a03c;
+  --color-braise: #c2571f;
+  --color-or: #d4af6a;
+  --color-or-clair: #f0dca8;
+  --color-neige: #f7f4ef;
+  --color-givre: #8fa8c4;
+  /* Pin très désaturé — un seul usage, en butée sombre du feuillage d'intro.
+     Ne doit jamais concurrencer le rouge. */
+  --color-pin: #4a4a38;
+
+  --font-sans: var(--police-ui), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--police-display), ui-serif, Georgia, serif;
+
+  --radius-porte: 20px;
+  --radius-feuille: 28px;
+
+  /* Largeur de la colonne : l'interface entière tient dedans, du mobile au desktop. */
+  --largeur-colonne: 480px;
+
+  /* Durées miroir de lib/motion.ts — garder les deux synchronisés. */
+  --duree-courte: 180ms;
+  --duree-moyenne: 320ms;
+  --duree-longue: 620ms;
+  --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  html,
+  body {
+    height: 100%;
+  }
+
+  body {
+    background-color: var(--color-nuit);
+    color: var(--color-neige);
+    /* Le ciel refroidit en haut et tiédit en bas : le fond porte lui-même la
+       température, avant même que le foyer ne s'allume par-dessus. */
+    background-image:
+      radial-gradient(120% 62% at 50% -10%, #1e2e4c 0%, transparent 58%),
+      radial-gradient(90% 50% at 86% 6%, #17253d 0%, transparent 55%),
+      radial-gradient(120% 42% at 50% 103%, rgba(240, 160, 60, 0.17) 0%, rgba(194, 87, 31, 0.11) 34%, transparent 64%),
+      radial-gradient(160% 70% at 50% 116%, rgba(92, 26, 27, 0.7) 0%, transparent 58%),
+      linear-gradient(180deg, #0b1220 0%, #0c1220 48%, #150f1a 78%, #22131a 100%);
+    background-attachment: fixed;
+    background-size: cover;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    overscroll-behavior-y: none;
+  }
+
+  /* Pas de surlignage bleu Android au tap : on a nos propres retours. */
+  * {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button {
+    touch-action: manipulation;
+  }
+
+  ::selection {
+    background: var(--color-or);
+    color: var(--color-nuit);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-or-clair);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+}
+
+@layer utilities {
+  /* Verre dépoli — la surface de référence de toute l'interface.
+     Le liseré du haut attrape la lumière, celui du bas la chaleur du foyer. */
+  .verre {
+    background:
+      linear-gradient(180deg, rgba(247, 244, 239, 0.075) 0%, rgba(247, 244, 239, 0.035) 55%, rgba(240, 160, 60, 0.05) 100%);
+    backdrop-filter: blur(18px) saturate(1.15);
+    -webkit-backdrop-filter: blur(18px) saturate(1.15);
+    border: 1px solid rgba(247, 244, 239, 0.13);
+    border-top-color: rgba(247, 244, 239, 0.2);
+    border-bottom-color: rgba(240, 160, 60, 0.16);
+  }
+
+  /* Grain de papier : une seule couche, fixe, posée sur toute la scène.
+     Statique — jamais animée, jamais dupliquée. */
+  .grain::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.16;
+    mix-blend-mode: soft-light;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-size: 160px 160px;
+  }
+
+  /* Vignette : resserre le regard, et laisse le bas plus clair que le haut
+     pour que le foyer garde le dessus. */
+  .vignette::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(115% 85% at 50% 42%, transparent 42%, rgba(6, 6, 12, 0.72) 100%);
+  }
+
+  .texte-or {
+    background: linear-gradient(180deg, var(--color-or-clair) 0%, var(--color-or) 55%, #a9834a 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  /* Un halo est une couche pré-rendue qu'on met à l'échelle — jamais un
+     box-shadow animé (règle 3 de CLAUDE.md). */
+  .halo-rouge {
+    background: radial-gradient(circle, rgba(226, 52, 42, 0.5) 0%, rgba(240, 160, 60, 0.2) 38%, transparent 70%);
+  }
+
+  .halo-or {
+    background: radial-gradient(circle, rgba(212, 175, 106, 0.5) 0%, rgba(212, 175, 106, 0.14) 42%, transparent 70%);
+  }
+
+  /* Halo secondaire, large et faible : c'est lui qui rend la lumière diffuse
+     plutôt que découpée. */
+  .halo-diffus {
+    background: radial-gradient(circle, rgba(240, 160, 60, 0.16) 0%, rgba(240, 160, 60, 0.06) 45%, transparent 72%);
+  }
+
+  .accelere {
+    will-change: transform, opacity;
+  }
+}

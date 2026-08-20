@@ -1,0 +1,34 @@
+rules_version = '2';
+
+// Règle générale : le navigateur ne lit rien de ce qui touche au contenu.
+// Tout passe par les routes API, qui seules connaissent la date du serveur.
+// Le SDK Admin ignore ces règles — c'est exactement l'effet recherché.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Le contenu des 24 jours. Aucun client, connecté ou non, ne peut le lire.
+    // Une erreur de code côté navigateur ne peut donc pas révéler un jour futur.
+    match /days/{day} {
+      allow read, write: if false;
+    }
+
+    // Le profil : lisible par son propriétaire, jamais modifiable depuis le client.
+    match /users/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+
+      // La progression est écrite par l'API avec un timestamp serveur : personne
+      // ne s'attribue un score en écrivant directement dans Firestore.
+      match /progress/{day} {
+        allow read: if request.auth != null && request.auth.uid == uid;
+        allow write: if false;
+      }
+    }
+
+    // Refus par défaut de tout le reste.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

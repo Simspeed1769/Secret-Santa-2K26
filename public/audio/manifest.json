@@ -1,0 +1,3 @@
+{
+  "_lisez-moi": "Chaque entrée remplace la voix synthétisée correspondante par un fichier de /public/audio/. Noms possibles : tap, door, whoosh, sparkle, correct, wrong, lock, reveal. Laisser vide fait tourner l'application en synthèse WebAudio, ce qui est le mode nominal."
+}
