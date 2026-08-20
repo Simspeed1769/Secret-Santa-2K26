@@ -80,9 +80,11 @@ const DAYS = [
     day: 5,
     type: 'game',
     payload: {
-      title: 'Anagramme de saison',
-      instructions: 'Retrouve le mot caché derrière : RAENEDCLI',
-      config: { answer: 'CALENDRIER' },
+      key: 'mastermind',
+      title: 'Mastermind',
+      instructions:
+        "Une combinaison de quatre pions parmi six couleurs. Les pastilles vous disent ce qui est bien placé, sans dire où.",
+      config: { difficulty: 'normal' },
     },
   },
   {
@@ -197,9 +199,11 @@ const DAYS = [
     day: 16,
     type: 'game',
     payload: {
-      title: 'Chrono-quiz',
-      instructions: 'Cite trois risques couverts par une garantie multirisque habitation en moins de dix secondes.',
-      config: { duration: 10 },
+      key: 'sudoku',
+      title: 'Sudoku six par six',
+      instructions:
+        'Chaque chiffre de 1 à 6 une seule fois par ligne, par colonne et par région. Les notes sont là pour les hésitations.',
+      config: { difficulty: 'normal' },
     },
   },
   {
@@ -258,9 +262,11 @@ const DAYS = [
     day: 22,
     type: 'game',
     payload: {
-      title: 'Huit lettres',
-      instructions: 'Combien de mots d\'au moins quatre lettres peux-tu former avec les lettres de FORSIDES ?',
-      config: { letters: 'FORSIDES' },
+      key: 'estimation',
+      title: "L'ordre de grandeur",
+      instructions:
+        "Six questions chiffrées. On ne vous demande pas la réponse exacte, on vous demande de tomber près — et c'est la proximité qui compte.",
+      config: { difficulty: 'normal' },
     },
   },
   {

@@ -13,7 +13,8 @@
     "icons": "node scripts/icons.mjs",
     "shots": "node scripts/shots.mjs",
     "filmstrip": "node scripts/filmstrip.mjs",
-    "planche": "node scripts/planche.mjs"
+    "planche": "node scripts/planche.mjs",
+    "jeux": "node scripts/jeux.mjs"
   },
   "dependencies": {
     "firebase": "^12.17.1",

@@ -10,6 +10,9 @@ import type { GameComponent } from '@/lib/games/types';
 
 export const JEUX: Record<string, GameComponent> = {
   'calcul-mental': lazy(() => import('@/components/games/CalculMental')),
+  mastermind: lazy(() => import('@/components/games/Mastermind')),
+  sudoku: lazy(() => import('@/components/games/Sudoku')),
+  estimation: lazy(() => import('@/components/games/Estimation')),
 };
 
 export function jeuExiste(key: string | undefined): key is string {
