@@ -37,6 +37,22 @@ pointé dessus (ou le dossier déposé dans `~/.jdk/`).
 
 ---
 
+## Les skills du projet
+
+Quatre skills dans `.claude/skills/`, versionnées avec le code. Elles ne documentent pas
+le projet, elles l'appliquent.
+
+| Skill | Rôle |
+|---|---|
+| `game-feel` | audit du ressenti d'une interaction — ressort, anticipation, cascade, son, haptique |
+| `voix` | le ton de tous les textes visibles, y compris les e-mails |
+| `etancheite` | rejoue la procédure de sécurité et rend un tableau de verdicts |
+| `nouveau-jeu` | produit un module de jeu conforme au contrat, sans divergence de style |
+
+```bash
+node .claude/skills/etancheite/scripts/verifier.mjs   # le seul script autonome
+```
+
 ## Captures — le format de référence
 
 Toute l'interface est conçue et validée à **390 × 844**. Rien n'est « fini » avant d'avoir

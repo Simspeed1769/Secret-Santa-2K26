@@ -111,7 +111,10 @@ ambre en bas de scène : trois couches radiales superposées, respiration lente 
 Tout en découle — le dégradé du `body` tiédit vers le bordeaux puis l'ambre, la neige s'éclaire par
 en dessous (`Snowfield` choisit une teinte de sprite selon la hauteur du flocon), le bas des portes
 rougeoie, et la guirlande allumée vire à l'ambre en descendant.
-**Aucun vert décoratif.** Le seul pin autorisé est la butée sombre du feuillage de l'intro.
+**Aucun vert décoratif.** Le seul pin autorisé (`--pin`, `#4A4A38`) est la butée sombre du
+dégradé de feuillage de l'intro. Arbitré et conservé en revue : *c'est une valeur d'ombre, pas
+un décor*. C'est le critère à appliquer si la question se repose ailleurs — un vert qui sert à
+faire descendre une ombre passe, un vert qui sert à dire « Noël » ne passe pas.
 
 **La matière casse le lisse.** Un grain de papier unique et fixe sur toute la scène (`.grain`,
 `soft-light`, 0.16). Un feutre sur les portes, injecté dans leur pile `background-image` avec
@@ -242,6 +245,18 @@ export interface GameProps {
   `config.solution` sont **expurgés** avant l'envoi au navigateur (règle 3).
 - Un jeu hérite du design system : mêmes tokens, mêmes springs, mêmes cibles ≥ 64 px, même respect
   de `reducedMotion` et de `muted`. Il n'invente pas sa propre palette.
+
+## Les skills du projet
+
+Quatre skills vivent dans `.claude/skills/` et voyagent avec le dépôt. Elles encodent des
+décisions déjà prises — les relire vaut mieux que les redécouvrir.
+
+| Skill | Quand |
+|---|---|
+| `game-feel` | dès qu'une interaction est écrite ou modifiée. Audit en treize points, correction des trois manquements les plus perçus, captures avant/après. |
+| `voix` | dès qu'un texte visible est écrit. Sobre, complice, sans emoji, vouvoiement. Un client externe lit ces écrans. |
+| `etancheite` | à la main, avant un déploiement ou une démonstration. Rejoue toute la procédure et rend un tableau de verdicts. |
+| `nouveau-jeu` | pour ajouter un jeu conforme au contrat, sans qu'il diverge de style. |
 
 ## Budget de performance (cible : 60 fps sur Android milieu de gamme)
 
