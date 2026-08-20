@@ -10,3 +10,23 @@ ui-debug.log
 .firebase/
 docs/captures/
 docs/comparaison.html
+
+# Secrets et identifiants — rien de tout cela ne doit franchir le dépôt.
+.env
+.env.*
+!.env.example
+*serviceAccount*.json
+*service-account*.json
+*-firebase-adminsdk-*.json
+firebase-service-account.json
+*.pem
+*.key
+*.p12
+
+# JDK portable, s'il est déposé dans le projet plutôt que dans ~/.jdk
+.jdk/
+jdk-*/
+
+# Sorties de test et d'outillage
+playwright-report/
+test-results/
