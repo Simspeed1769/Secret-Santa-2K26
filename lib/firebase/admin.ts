@@ -27,10 +27,34 @@ function getApp(): App {
   const projectId = process.env.FIREBASE_PROJECT_ID ?? process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
   const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
 
-  app = raw
-    ? initializeApp({ credential: cert(JSON.parse(raw)), projectId })
-    : initializeApp({ projectId }); // émulateurs
+  // En production, l'absence de clé est une erreur de configuration, pas un cas
+  // de repli. Sans ce garde-fou, le SDK tenterait les identifiants applicatifs
+  // par défaut et échouerait au premier appel avec un message obscur, une fois
+  // le site en ligne. Mieux vaut échouer tout de suite, et le dire.
+  if (!raw && process.env.NODE_ENV === 'production') {
+    throw new Error(
+      'FIREBASE_SERVICE_ACCOUNT est absente. Renseignez le JSON du compte de service ' +
+        'dans les variables d\'environnement du serveur (Vercel → Settings → Environment Variables).',
+    );
+  }
 
+  if (raw) {
+    let compte: ReturnType<typeof JSON.parse>;
+    try {
+      compte = JSON.parse(raw);
+    } catch {
+      // Le collage d'un JSON multiligne dans un champ de formulaire est l'erreur
+      // la plus fréquente : on la nomme au lieu de laisser un « Unexpected token ».
+      throw new Error(
+        'FIREBASE_SERVICE_ACCOUNT n\'est pas un JSON valide. Elle doit contenir le fichier ' +
+          'du compte de service sur une seule ligne, sauts de ligne compris dans private_key.',
+      );
+    }
+    app = initializeApp({ credential: cert(compte), projectId });
+    return app;
+  }
+
+  app = initializeApp({ projectId }); // émulateurs
   return app;
 }
 
