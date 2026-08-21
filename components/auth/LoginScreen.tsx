@@ -219,22 +219,21 @@ export default function LoginScreen({ encastre = false }: { encastre?: boolean }
             {...entree}
             transition={reduced ? { duration: 0.25 } : { ...SPRING.sheet, delay: encastre ? 0 : 0.05 }}
           >
-            <div className="mb-7 text-center">
-              {/* Sur le rouge plein, l'or moyen tombe sous le seuil de contraste :
-                  l'accent monte d'un cran vers l'or clair. */}
-              <p
-                className={`font-display text-[12px] uppercase tracking-[0.42em] ${
-                  encastre ? 'text-or-clair/90' : 'text-or/85'
-                }`}
-              >
-                {encastre ? 'Rendez-vous en décembre' : 'Décembre chez Forsides'}
-              </p>
-              <h1 className="mt-3 font-display text-[32px] leading-tight text-neige">
-                Vingt-quatre portes
-                <br />
-                <span className={encastre ? 'text-or-clair' : 'texte-or'}>vous attendent</span>
-              </h1>
-            </div>
+            {/* Encastré, l'accueil a déjà posé le logo et la phrase d'accroche :
+                répéter « Vingt-quatre portes » deux écrans de suite donnait deux
+                titres pour une seule idée. La carte se présente alors seule. */}
+            {!encastre && (
+              <div className="mb-7 text-center">
+                <p className="font-display text-[12px] uppercase tracking-[0.42em] text-or/85">
+                  Décembre chez Forsides
+                </p>
+                <h1 className="mt-3 font-display text-[32px] leading-tight text-neige">
+                  Vingt-quatre portes
+                  <br />
+                  <span className="texte-or">vous attendent</span>
+                </h1>
+              </div>
+            )}
 
             <motion.div
               className="verre overflow-hidden rounded-[28px] p-6"

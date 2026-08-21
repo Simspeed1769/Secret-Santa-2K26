@@ -26,7 +26,7 @@ const PAS = 148;
 const HAUT = 196;
 const BAS = 190;
 const RAYON_PORTE = 40;
-const MARGE = 16;
+const MARGE = 10;
 
 /** Fréquence du serpentement, en radians par porte.
  *
@@ -34,7 +34,7 @@ const MARGE = 16;
  *  complète tous les 3,4 jours environ. En dessous de cette cadence, l'œil ne lit
  *  plus une courbe mais un zigzag — c'était le défaut de notre premier tracé, qui
  *  ondulait toutes les 6,8 portes. */
-const FREQUENCE = 1.62;
+const FREQUENCE = 1.48;
 
 /** Le bruit reste faible : il retire la régularité mécanique sans casser la
  *  lisibilité de la courbe. Trop de bruit, et le serpentin redevient un zigzag. */
@@ -77,7 +77,7 @@ export function computeTrail(width: number, count = 24): Trail {
   // du viewport : le sentier a donc la même allure sur un téléphone et sur un 27 pouces.
   const limite = width / 2 - RAYON_PORTE - MARGE;
   // Amplitude maximale : le ruban doit balayer toute la colonne, comme l'ancien.
-  const amplitude = Math.max(50, Math.min(limite, width * 0.34));
+  const amplitude = Math.max(50, Math.min(limite, width * 0.42));
 
   const positions: DoorPosition[] = [];
 

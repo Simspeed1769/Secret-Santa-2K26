@@ -28,8 +28,8 @@ import type { DoorPosition } from '@/components/calendar/trail';
 /** L'ordre compte : deux motifs voisins ne doivent pas se ressembler, sinon le
  *  sentier a l'air de se répéter. On alterne donc figures, cadeaux et nuages.
  *  Chaque nom décrit exactement le visuel du fichier — vérifié sur planche. */
+// Le traineau est reserve au Pere Noel d'accueil : il ne se repete pas sur le sentier.
 const MOTIFS = [
-  'traineau',
   'renne',
   'cadeaux-trois',
   'bonhomme',
@@ -176,6 +176,64 @@ function Motif({ place, reduit }: { place: Place; reduit: boolean }) {
   );
 }
 
+/** Le Père Noël d'accueil.
+ *
+ *  L'édition précédente en plaçait un en haut du calendrier, au-dessus de la
+ *  première case : c'est lui qui disait « c'est Noël » avant même qu'on lise un
+ *  chiffre. Il tient dans l'espace vide qui précède la porte 1, il est deux fois
+ *  plus grand que les autres motifs, et il n'a besoin de rien dire.
+ *
+ *  Il ne se confond pas avec la silhouette du traîneau qui traverse le ciel :
+ *  celle-là passe et s'en va, celui-ci attend. */
+function PereNoel({ positions, largeur }: { positions: DoorPosition[]; largeur: number }) {
+  const reduit = useMouvementReduit();
+  const y = useMotionValue(0);
+  const rotation = useMotionValue(0);
+
+  useEffect(() => {
+    if (reduit) return;
+    let temps = 0;
+    return onFrame((dt) => {
+      temps += dt / 1000;
+      y.set(Math.sin(temps * 0.5) * 7);
+      rotation.set(Math.sin(temps * 0.34) * 2.6 + vent.force * 4);
+    });
+  }, [reduit, rotation, y]);
+
+  const premiere = positions[0];
+  if (!premiere) return null;
+
+  const taille = 132;
+  // Du côté opposé à la première porte, pour ne jamais la masquer.
+  const aGauche = premiere.x > largeur / 2;
+  const x = aGauche ? Math.max(12, premiere.x - taille - 44) : Math.min(largeur - taille - 12, premiere.x + 44);
+
+  return (
+    <motion.div
+      aria-hidden
+      className="pointer-events-none absolute"
+      style={{
+        left: x,
+        top: Math.max(16, premiere.y - taille - 34),
+        width: taille,
+        height: taille,
+        y: reduit ? 0 : y,
+        rotate: reduit ? 0 : rotation,
+      }}
+    >
+      <Image
+        src="/images/motifs/traineau.webp"
+        alt=""
+        width={taille}
+        height={taille}
+        unoptimized
+        priority
+        className="h-full w-full object-contain drop-shadow-[0_10px_22px_rgba(20,4,10,0.5)]"
+      />
+    </motion.div>
+  );
+}
+
 export default function Motifs({
   positions,
   largeur,
@@ -188,6 +246,7 @@ export default function Motifs({
 
   return (
     <>
+      <PereNoel positions={positions} largeur={largeur} />
       {places.map((p, i) => (
         <Motif key={`${p.nom}-${i}`} place={p} reduit={reduit} />
       ))}

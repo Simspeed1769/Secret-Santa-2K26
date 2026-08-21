@@ -38,12 +38,17 @@ const BRAISE = (force: number) =>
 
 function faceFermee(status: DayStatus): React.CSSProperties {
   if (status === 'locked') {
-    // Givrée, et non pas bleue. Sur le sentier bordeaux, un aplat bleu marine
-    // faisait huit dalles froides alignées en bas de l'écran ; l'ardoise
-    // violacée dit la même chose — c'est fermé, c'est gelé — sans découper un
-    // second décor dans le premier. Le voile de givre reste, un cran plus vif.
+    // Une porte verrouillée est un **mystère**, pas un trou.
+    //
+    // Elle était devenue si sombre qu'on ne la voyait plus sur le bordeaux. Elle
+    // est maintenant prise dans la glace : un bleu de givre franc, éclairé par le
+    // haut comme un bloc de gel, avec une lueur retenue au centre — il y a
+    // quelque chose là-dedans, et on ne l'aura pas ce soir.
+    //
+    // C'est la règle du jeu vidéo : le niveau suivant doit se voir pour donner
+    // envie. Un niveau invisible ne se convoite pas.
     return {
-      backgroundImage: `${FEUTRE}, radial-gradient(120% 90% at 30% 8%, rgba(176,192,214,0.26) 0%, transparent 58%), ${BRAISE(0.18)}, linear-gradient(180deg, #2a2436 0%, #171320 100%)`,
+      backgroundImage: `${FEUTRE}, radial-gradient(115% 80% at 50% 100%, rgba(240,160,60,0.22) 0%, transparent 55%), radial-gradient(130% 95% at 32% 4%, rgba(214,232,255,0.42) 0%, rgba(150,182,222,0.16) 42%, transparent 66%), linear-gradient(180deg, #3d5070 0%, #223148 55%, #16203a 100%)`,
       backgroundBlendMode: 'overlay, screen, screen, normal',
       backgroundSize: '90px 90px, cover, cover, cover',
     };
@@ -228,21 +233,53 @@ export default function Door({ day, status, done, x, y, restant, anciennete, del
           {/* --- Face avant : la porte fermée ------------------------------------ */}
           <div
             aria-hidden
-            className={`absolute inset-0 grid place-items-center overflow-hidden rounded-porte border ${
-              verrouille ? 'border-givre/18' : status === 'today' ? 'border-or/50' : 'border-or/20'
+            className={`absolute inset-0 grid place-items-center overflow-hidden rounded-porte border-2 ${
+              verrouille ? 'border-[#9fc4ea]/45' : status === 'today' ? 'border-or/70' : 'border-or/40'
             }`}
             style={{ ...faceFermee(status), backfaceVisibility: 'hidden' }}
           >
+            {/* La lueur retenue sous la glace : ce qui attend derrière. Très lente,
+                très faible — un scintillement franc trahirait une décoration. */}
+            {verrouille && (
+              <motion.span
+                aria-hidden
+                className="pointer-events-none absolute h-[70px] w-[70px] rounded-full"
+                style={{
+                  background:
+                    'radial-gradient(circle, rgba(240,180,90,0.34) 0%, rgba(226,52,42,0.14) 45%, transparent 72%)',
+                }}
+                animate={reduced ? { opacity: 0.5 } : { opacity: [0.3, 0.62, 0.3], scale: [0.9, 1.06, 0.9] }}
+                transition={
+                  reduced
+                    ? { duration: 0.3 }
+                    : { duration: 5.5 + (day % 4) * 0.9, repeat: Infinity, ease: 'easeInOut' }
+                }
+              />
+            )}
+
             <Anneau
-              className={`absolute h-[64px] w-[64px] ${verrouille ? 'text-givre/25' : 'text-or/55'}`}
+              className={`absolute h-[64px] w-[64px] ${verrouille ? 'text-[#cfe4fb]/45' : 'text-or/60'}`}
             />
             <span
               className={`relative font-display text-[26px] leading-none ${
-                verrouille ? 'text-givre/70' : 'text-neige'
+                verrouille ? 'text-[#eaf4ff]/90' : 'text-neige'
               }`}
             >
               {day}
             </span>
+
+            {/* Le givre déposé sur l'arête haute : c'est lui qui dit « gelé »
+                d'un seul regard, avant même qu'on ait lu le chiffre. */}
+            {verrouille && (
+              <span
+                aria-hidden
+                className="pointer-events-none absolute inset-x-0 top-0 h-[9px]"
+                style={{
+                  background:
+                    'linear-gradient(180deg, rgba(233,244,255,0.85) 0%, rgba(198,222,248,0.4) 55%, transparent 100%)',
+                }}
+              />
+            )}
           </div>
 
           {/* --- Face arrière : la porte ouverte --------------------------------- */}

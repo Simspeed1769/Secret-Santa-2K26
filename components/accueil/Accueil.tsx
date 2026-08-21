@@ -65,52 +65,47 @@ function Carte({ children, className = '' }: { children: React.ReactNode; classN
 
 /* -------------------------------------------------------------------- blocs --- */
 
+/** Le haut de page.
+ *
+ *  La connexion est **ici**, au premier écran, et pas au bout du défilement : celui
+ *  qui revient le 8 décembre veut son mot de passe, pas une brochure. Le champ
+ *  e-mail doit tomber sous le pouce sans avoir rien fait défiler.
+ *
+ *  Tout ce qui explique — le principe, les lots, les équipes — attend en dessous,
+ *  pour celui qui découvre. */
 function Hero() {
   const reduit = useMouvementReduit();
 
   return (
-    <section className="relative flex min-h-dvh flex-col items-center justify-center py-16">
-      <Colonne className="flex flex-col items-center gap-8 text-center">
+    <section className="relative pt-[calc(env(safe-area-inset-top,0px)+2.5rem)]">
+      <Colonne className="flex flex-col items-center gap-6 text-center">
         <motion.div
           initial={reduit ? { opacity: 0 } : { opacity: 0, scale: 0.86, y: 18 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
-          transition={reduit ? { duration: 0.35 } : { ...SPRING.door, delay: 0.1 }}
+          transition={reduit ? { duration: 0.35 } : { ...SPRING.door, delay: 0.05 }}
         >
-          <LogoBonnet taille={170} />
+          <LogoBonnet taille={132} />
         </motion.div>
 
         <motion.div
-          initial={{ opacity: 0, y: reduit ? 0 : 20 }}
+          initial={{ opacity: 0, y: reduit ? 0 : 16 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.28, duration: 0.7, ease: EASE.entree }}
+          transition={{ delay: 0.22, duration: 0.6, ease: EASE.entree }}
+          className="flex flex-col items-center gap-3"
         >
-          <h1 className="font-display text-[40px] leading-[1.05] tracking-[-0.01em] text-neige">
-            Secret
-            <br />
-            <span className="texte-or">Forsides</span>
-          </h1>
-          <p className="mx-auto mt-5 max-w-[30ch] text-[15px] leading-relaxed text-givre">
+          <Image
+            src="/secret-forsides-mot.png"
+            alt="Secret Forsides"
+            width={252}
+            height={47}
+            priority
+            style={{ height: 'auto' }}
+            className="w-[252px] drop-shadow-[0_4px_18px_rgba(0,0,0,0.4)]"
+          />
+          <p className="max-w-[30ch] text-[14.5px] leading-relaxed text-neige/75">
             Vingt-quatre portes, une par jour, jusqu&apos;à Noël.
           </p>
         </motion.div>
-
-        <CompteARebours />
-
-        <motion.a
-          href="#principe"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 1.1, duration: 0.8 }}
-          className="group mt-2 flex min-h-16 flex-col items-center justify-end gap-2 text-[12px] uppercase tracking-[0.28em] text-givre/70"
-        >
-          Découvrir
-          <motion.span
-            aria-hidden
-            className="block h-[26px] w-[1.5px] origin-top rounded-full bg-linear-to-b from-or/70 to-transparent"
-            animate={reduit ? { opacity: 0.7 } : { scaleY: [0.35, 1, 0.35], opacity: [0.4, 0.9, 0.4] }}
-            transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }}
-          />
-        </motion.a>
       </Colonne>
     </section>
   );
@@ -141,10 +136,10 @@ function Principe() {
     <Section className="scroll-mt-8" >
       <span id="principe" className="absolute -top-8 block h-0 w-0" aria-hidden />
       <Colonne>
-        <Titre sur="Le principe">
-          Un calendrier qui se
+        <Titre sur="Comment ça marche">
+          Une porte par jour,
           <br />
-          mérite un peu
+          jusqu&apos;au 24
         </Titre>
 
         <ol className="flex flex-col gap-3">
@@ -269,7 +264,7 @@ function Groupe() {
   return (
     <Section>
       <Colonne>
-        <Titre sur="Le groupe">Six marques, un décembre</Titre>
+        <Titre sur="Le groupe">Les marques qui jouent</Titre>
         <div className="grid grid-cols-3 gap-2.5">
           {MARQUES.map((m, i) => (
             <motion.div
@@ -303,14 +298,15 @@ export default function Accueil() {
   const conteneur = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({ target: conteneur, offset: ['start start', 'end end'] });
 
-  // Deux voiles qui se relaient. Le bordeaux prend la main dans le premier tiers,
-  // le rouge plein dans le dernier : la chaleur monte par palier plutôt qu'en
-  // fondu linéaire, ce qui la rend perceptible au lieu d'être subliminale.
-  const voileBordeaux = useTransform(scrollYProgress, [0, 0.3, 0.7, 1], [0, 0.68, 0.85, 0.78]);
-  const voileRouge = useTransform(scrollYProgress, [0, 0.34, 0.76, 1], [0, 0.12, 0.66, 0.95]);
-  // La braise n'arrive qu'à la toute fin : c'est elle qui fait basculer le rouge du
-  // sourd au franc, et qui rattache la page au foyer du décor.
-  const braise = useTransform(scrollYProgress, [0.6, 1], [0, 0.9]);
+  // Trois voiles qui se relaient.
+  //
+  // Ils ne partent plus de zéro : la page ouvrait sur une nuit bleue presque noire,
+  // et il faut que ce soit Noël **dès le premier écran**, pas au bout du pouce.
+  // Le bordeaux est donc déjà là à l'arrivée ; ce qui monte ensuite, c'est le rouge
+  // et la braise, jusqu'au pied de page.
+  const voileBordeaux = useTransform(scrollYProgress, [0, 0.3, 0.7, 1], [0.78, 0.86, 0.92, 0.84]);
+  const voileRouge = useTransform(scrollYProgress, [0, 0.34, 0.76, 1], [0.34, 0.5, 0.78, 0.96]);
+  const braise = useTransform(scrollYProgress, [0.35, 1], [0.22, 0.95]);
 
   return (
     <div ref={conteneur} className="relative">
@@ -345,15 +341,37 @@ export default function Accueil() {
       />
 
       <Hero />
+
+      {/* La connexion, tout de suite. */}
+      <section id="connexion" className="relative pt-7">
+        <LoginScreen encastre />
+      </section>
+
+      <section className="relative flex flex-col items-center gap-7 pt-10">
+        <CompteARebours />
+
+        <motion.a
+          href="#principe"
+          initial={{ opacity: 0 }}
+          whileInView={{ opacity: 1 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.7 }}
+          className="flex min-h-16 flex-col items-center justify-end gap-2 text-[12px] uppercase tracking-[0.28em] text-neige/60"
+        >
+          Ce qui vous attend
+          <motion.span
+            aria-hidden
+            className="block h-[26px] w-[1.5px] origin-top rounded-full bg-linear-to-b from-or/70 to-transparent"
+            animate={{ scaleY: [0.35, 1, 0.35], opacity: [0.4, 0.9, 0.4] }}
+            transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }}
+          />
+        </motion.a>
+      </section>
+
       <Principe />
       <Lots />
       <Equipes />
       <Groupe />
-
-      {/* La connexion : point d'arrivée du trajet, dans le rouge plein. */}
-      <section id="connexion" className="relative pb-10">
-        <LoginScreen encastre />
-      </section>
 
       <footer className="relative pb-[calc(env(safe-area-inset-bottom,0px)+2.5rem)] pt-4">
         <Colonne className="flex flex-col items-center gap-3 text-center">

@@ -189,16 +189,19 @@ export default function IntroSequence({ onDone }: { onDone: () => void }) {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.55, delay: reduced ? 0.1 : T.signature, ease: EASE.entree }}
         >
+          {/* Le mot-symbole de l'édition précédente, détouré de son logo d'origine.
+              C'est celui-là que les collaborateurs reconnaissent — le logo
+              corporate Forsides, lui, n'a rien à faire ici. */}
           <Image
-            src="/Logo.png"
-            alt="Forsides"
-            width={168}
-            height={62}
+            src="/secret-forsides-mot.png"
+            alt="Secret Forsides"
+            width={244}
+            height={45}
             priority
             style={{ height: 'auto' }}
-            className="w-[168px] opacity-90 brightness-0 invert"
+            className="w-[244px] drop-shadow-[0_4px_18px_rgba(0,0,0,0.45)]"
           />
-          <p className="font-display text-[13px] tracking-[0.42em] text-or uppercase">
+          <p className="font-display text-[12px] tracking-[0.42em] text-or uppercase">
             Calendrier de l&apos;Avent
           </p>
         </motion.div>

@@ -282,8 +282,8 @@ export default function Calendar() {
             {/* L'anneau coiffé, repris de l'édition précédente. C'est la seule
                 marque du calendrier : le wordmark Forsides, lui, reste réservé à
                 l'intro et au pied de la connexion. */}
-            <div className="mb-3 flex items-center gap-3">
-              <LogoBonnet taille={46} />
+            <div className="mb-4 flex items-center gap-3.5">
+              <LogoBonnet taille={58} />
               <p className="font-display text-[11.5px] uppercase tracking-[0.36em] text-or-clair/90">
                 Décembre {state?.serverDate.slice(0, 4) ?? ''}
               </p>

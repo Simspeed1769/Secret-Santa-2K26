@@ -114,7 +114,10 @@ export default function Snowfield({
     const build = () => {
       width = canvas.clientWidth;
       height = canvas.clientHeight;
-      const base = Math.min(230, Math.round((width * height) / 6800));
+      // Plafond relevé de 230 à 360 flocons : sur le fond bordeaux, la neige
+      // d'origine se voyait à peine — un ciel de décembre doit être chargé. Le
+      // palier adaptatif (`getQuality`) reste le garde-fou si la frame décroche.
+      const base = Math.min(360, Math.round((width * height) / 4400));
       const count = Math.max(24, Math.round(base * intensity * getQuality()));
 
       flakes = new Array(count);
