@@ -13,7 +13,7 @@ export async function GET(request: Request): Promise<Response> {
   const user = await getSessionUser(request);
   if (!user) return unauthorized();
 
-  const clock = await getServerClock();
+  const clock = await getServerClock(user.admin);
 
   const progress = await adminDb().collection('users').doc(user.uid).collection('progress').get();
   const completed = new Set(

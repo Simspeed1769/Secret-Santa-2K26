@@ -26,7 +26,7 @@ export async function GET(
   if (!user) return unauthorized();
 
   const day = Number((await params).day);
-  const clock = await getServerClock();
+  const clock = await getServerClock(user.admin);
 
   if (!isUnlocked(day, clock.currentDay)) {
     return Response.json({ error: 'locked' }, { status: 403, headers: { 'Cache-Control': 'no-store' } });

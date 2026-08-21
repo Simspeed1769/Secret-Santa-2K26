@@ -17,7 +17,7 @@ export async function GET(request: Request): Promise<Response> {
   const user = await getSessionUser(request);
   if (!user) return unauthorized();
 
-  const clock = await getServerClock();
+  const clock = await getServerClock(user.admin);
 
   // La série dépend du jour courant : elle vieillit même sans qu'on joue.
   // On la rafraîchit à la lecture pour ne pas afficher la série d'avant-hier.

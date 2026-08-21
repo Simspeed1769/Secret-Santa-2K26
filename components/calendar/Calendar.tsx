@@ -8,6 +8,7 @@ import Guirlande from '@/components/calendar/Guirlande';
 import Ruban from '@/components/calendar/Ruban';
 import Motifs from '@/components/calendar/Motifs';
 import LogoBonnet from '@/components/accueil/LogoBonnet';
+import ChoixDuJour from '@/components/admin/ChoixDuJour';
 import { computeTrail, litPath } from '@/components/calendar/trail';
 import Finale from '@/components/finale/Finale';
 import ProgressionSheet from '@/components/progression/ProgressionSheet';
@@ -46,7 +47,7 @@ function jusquAMinuit(): number {
 }
 
 export default function Calendar() {
-  const { user, logout } = useAuth();
+  const { user, admin, logout } = useAuth();
   const { play } = useAudio();
   const reduced = useReducedMotion() ?? false;
 
@@ -301,12 +302,27 @@ export default function Calendar() {
               </button>
             </p>
 
+            {/* Le choix du jour n'apparaît que pour l'administration — et même
+                affiché de force, il ne servirait à rien : le serveur revérifie. */}
+            {admin && state && (
+              <div className="mt-4">
+                <ChoixDuJour
+                  jourCourant={state.currentDay}
+                  simule={state.simulated}
+                  onChange={() => {
+                    centreFait.current = false;
+                    void charger();
+                  }}
+                />
+              </div>
+            )}
+
             <motion.button
               type="button"
               onClick={() => setParcours(true)}
               whileTap={{ scale: 0.97 }}
               transition={SPRING.micro}
-              className="verre mt-4 flex min-h-[44px] items-center gap-2 rounded-full px-4 text-[13px] text-neige"
+              className="verre mt-3 flex min-h-[44px] items-center gap-2 rounded-full px-4 text-[13px] text-neige"
             >
               <svg viewBox="0 0 24 24" className="h-4 w-4 text-or" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round">
                 <path d="M4 19h16M7 19v-7M12 19V6M17 19v-10" />

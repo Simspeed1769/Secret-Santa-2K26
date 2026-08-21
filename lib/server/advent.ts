@@ -44,9 +44,20 @@ export function dayFromParts(year: number, month: number, day: number): number {
   return Math.min(day, LAST_DAY);
 }
 
-/** Lit la date simulée du panneau de dev. Retourne `null` en production, quoi qu'il arrive. */
-async function readDevDate(): Promise<{ year: number; month: number; day: number } | null> {
-  if (!IS_DEV) return null;
+/** Lit la date simulée.
+ *
+ *  Deux portes, et deux seulement : le développement local, et un administrateur
+ *  authentifié. La seconde n'affaiblit pas la règle 1 — ce n'est pas la date
+ *  envoyée par le client qu'on croit, c'est **la revendication signée dans son
+ *  jeton** qu'on vérifie avant de bien vouloir lire son cookie. Un joueur
+ *  ordinaire qui pose `dev_date` à la main n'obtient rien.
+ *
+ *  `peutSimuler` vient donc toujours de `getSessionUser()`, jamais du corps d'une
+ *  requête. */
+async function readDevDate(
+  peutSimuler: boolean,
+): Promise<{ year: number; month: number; day: number } | null> {
+  if (!IS_DEV && !peutSimuler) return null;
 
   const value = (await cookies()).get(DEV_COOKIE)?.value;
   if (!value) return null;
@@ -58,9 +69,11 @@ async function readDevDate(): Promise<{ year: number; month: number; day: number
   return { year: Number(y), month: Number(m), day: Number(d) };
 }
 
-/** Le point d'entrée unique : aucune route ne calcule la date autrement. */
-export async function getServerClock(): Promise<ServerClock> {
-  const dev = await readDevDate();
+/** Le point d'entrée unique : aucune route ne calcule la date autrement.
+ *
+ *  `peutSimuler` : passer `user.admin`, et rien d'autre. */
+export async function getServerClock(peutSimuler = false): Promise<ServerClock> {
+  const dev = await readDevDate(peutSimuler);
   const parts = dev ?? parisParts(new Date());
   const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -68,6 +81,21 @@ export async function getServerClock(): Promise<ServerClock> {
     currentDay: dayFromParts(parts.year, parts.month, parts.day),
     date: `${parts.year}-${pad(parts.month)}-${pad(parts.day)}`,
     simulated: dev !== null,
+  };
+}
+
+/** L'horloge réelle, sans aucun égard pour le cookie de simulation.
+ *
+ *  Sert à répondre « voilà où vous en seriez vraiment » après qu'un administrateur
+ *  a rendu la main. On ne relit pas le cookie qu'on vient d'effacer : dans une même
+ *  requête, le magasin de `next/headers` ne garantit pas de refléter l'écriture. */
+export function horlogeReelle(): ServerClock {
+  const parts = parisParts(new Date());
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return {
+    currentDay: dayFromParts(parts.year, parts.month, parts.day),
+    date: `${parts.year}-${pad(parts.month)}-${pad(parts.day)}`,
+    simulated: false,
   };
 }
 

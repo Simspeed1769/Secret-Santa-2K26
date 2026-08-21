@@ -12,6 +12,9 @@ import { getFirebaseAuth } from '@/lib/firebase/client';
 
 interface AuthApi {
   user: User | null;
+  /** Revendication signee dans le jeton, jamais un champ que le client pourrait ecrire.
+   *  Ne sert qu a montrer ou cacher des commandes : le serveur revérifie toujours. */
+  admin: boolean;
   /** Vrai tant que Firebase n'a pas restauré la session : évite un flash de l'écran de connexion. */
   loading: boolean;
   signIn: (email: string, password: string) => Promise<void>;
@@ -39,12 +42,22 @@ export function messageErreur(code: string): string {
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
+  const [admin, setAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     return onAuthStateChanged(getFirebaseAuth(), (next) => {
       setUser(next);
       setLoading(false);
+      if (!next) {
+        setAdmin(false);
+        return;
+      }
+      // La revendication est lue dans le jeton deja verifie par Firebase.
+      void next
+        .getIdTokenResult()
+        .then((jeton) => setAdmin(jeton.claims.admin === true))
+        .catch(() => setAdmin(false));
     });
   }, []);
 
@@ -61,8 +74,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const value = useMemo<AuthApi>(
-    () => ({ user, loading, signIn, logout, resetPassword }),
-    [user, loading, signIn, logout, resetPassword],
+    () => ({ user, admin, loading, signIn, logout, resetPassword }),
+    [user, admin, loading, signIn, logout, resetPassword],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
