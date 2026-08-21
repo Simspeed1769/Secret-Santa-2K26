@@ -5,6 +5,9 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import Door from '@/components/calendar/Door';
 import DoorSheet from '@/components/calendar/DoorSheet';
 import Guirlande from '@/components/calendar/Guirlande';
+import Ruban from '@/components/calendar/Ruban';
+import Motifs from '@/components/calendar/Motifs';
+import LogoBonnet from '@/components/accueil/LogoBonnet';
 import { computeTrail, litPath } from '@/components/calendar/trail';
 import Finale from '@/components/finale/Finale';
 import ProgressionSheet from '@/components/progression/ProgressionSheet';
@@ -245,10 +248,26 @@ export default function Calendar() {
 
   return (
     <div className="relative min-h-dvh">
+      {/* Le bordeaux du calendrier.
+          L'édition précédente peignait son décor sur un dégradé bordeaux qui
+          tiédissait vers le bas — c'est de là que venait sa chaleur, et notre nuit
+          bleue en manquait. On le reprend, mais **un cran plus sombre que le sien** :
+          il finissait sur un rouge vif, ici il s'arrête au braise. La nuit reste
+          visible en haut, le foyer de <Scene> continue de rougeoyer en bas.
+          Fixe et translucide : la neige et le traîneau vivent au travers. */}
+      <div
+        aria-hidden
+        className="pointer-events-none fixed inset-0 -z-10"
+        style={{
+          background:
+            'linear-gradient(180deg, rgba(58,14,32,0.55) 0%, rgba(92,20,40,0.78) 34%, rgba(124,28,44,0.80) 68%, rgba(150,44,44,0.72) 100%)',
+        }}
+      />
+
       <div
         aria-hidden
         className="pointer-events-none fixed inset-x-0 top-0 z-20 h-24"
-        style={{ background: 'linear-gradient(180deg, rgba(9,12,22,0.92) 0%, rgba(9,12,22,0.55) 45%, transparent 100%)' }}
+        style={{ background: 'linear-gradient(180deg, rgba(46,10,24,0.94) 0%, rgba(46,10,24,0.58) 45%, transparent 100%)' }}
       />
 
       <div className="relative z-10">
@@ -257,16 +276,22 @@ export default function Calendar() {
             initial={{ opacity: 0, y: reduced ? 0 : 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, ease: EASE.entree }}
-            className="max-w-[72%]"
+            className="max-w-[76%]"
           >
-            <p className="font-display text-[11.5px] uppercase tracking-[0.36em] text-or/85">
-              Décembre {state?.serverDate.slice(0, 4) ?? ''}
-            </p>
-            <h1 className="mt-2 font-display text-[30px] leading-tight text-neige">
+            {/* L'anneau coiffé, repris de l'édition précédente. C'est la seule
+                marque du calendrier : le wordmark Forsides, lui, reste réservé à
+                l'intro et au pied de la connexion. */}
+            <div className="mb-3 flex items-center gap-3">
+              <LogoBonnet taille={46} />
+              <p className="font-display text-[11.5px] uppercase tracking-[0.36em] text-or-clair/90">
+                Décembre {state?.serverDate.slice(0, 4) ?? ''}
+              </p>
+            </div>
+            <h1 className="font-display text-[30px] leading-tight text-neige">
               {prenom ? `Bonsoir, ${prenom}` : 'Bonsoir'}
             </h1>
-            <p className="mt-1.5 text-[13.5px] text-givre">
-              {lumieres} lumière{lumieres > 1 ? 's' : ''} sur 24 ·{' '}
+            <p className="mt-1.5 text-[13.5px] text-neige/72">
+              {lumieres} lumière{lumieres > 1 ? "s" : ""} sur 24 ·{' '}
               <button
                 type="button"
                 onClick={() => void logout()}
@@ -296,6 +321,11 @@ export default function Calendar() {
           className="relative mx-auto w-full max-w-[var(--largeur-colonne)]"
           style={{ height: trail?.height ?? 600 }}
         >
+          {/* Le ruban puis les motifs, sous la guirlande et sous les portes :
+              c'est du décor, il ne doit jamais passer devant une cible. */}
+          {trail && <Ruban path={trail.path} largeur={largeur} hauteur={trail.height} />}
+          {trail && <Motifs positions={trail.positions} largeur={largeur} />}
+
           {trail && (
             <motion.div className="absolute inset-0" style={parallaxeGuirlande}>
               <Guirlande

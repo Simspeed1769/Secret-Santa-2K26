@@ -22,11 +22,23 @@ export interface Trail {
   height: number;
 }
 
-const PAS = 132;
+const PAS = 148;
 const HAUT = 196;
 const BAS = 190;
 const RAYON_PORTE = 40;
 const MARGE = 16;
+
+/** Fréquence du serpentement, en radians par porte.
+ *
+ *  Mesurée sur le calendrier de l'édition précédente : le ruban y décrit une S
+ *  complète tous les 3,4 jours environ. En dessous de cette cadence, l'œil ne lit
+ *  plus une courbe mais un zigzag — c'était le défaut de notre premier tracé, qui
+ *  ondulait toutes les 6,8 portes. */
+const FREQUENCE = 1.62;
+
+/** Le bruit reste faible : il retire la régularité mécanique sans casser la
+ *  lisibilité de la courbe. Trop de bruit, et le serpentin redevient un zigzag. */
+const BRUIT = 0.12;
 
 function rng(seed: number): () => number {
   let state = seed >>> 0;
@@ -64,14 +76,15 @@ export function computeTrail(width: number, count = 24): Trail {
   // La largeur reçue est celle de la **colonne** (480 px au maximum), jamais celle
   // du viewport : le sentier a donc la même allure sur un téléphone et sur un 27 pouces.
   const limite = width / 2 - RAYON_PORTE - MARGE;
-  const amplitude = Math.max(50, Math.min(limite, width * 0.3));
+  // Amplitude maximale : le ruban doit balayer toute la colonne, comme l'ancien.
+  const amplitude = Math.max(50, Math.min(limite, width * 0.34));
 
   const positions: DoorPosition[] = [];
 
   for (let i = 0; i < count; i += 1) {
     // Une sinusoïde donne le serpentement, le bruit lui retire sa régularité mécanique.
-    const onde = Math.sin(i * 0.92 + 0.4) * amplitude;
-    const bruit = (random() - 0.5) * amplitude * 0.32;
+    const onde = Math.sin(i * FREQUENCE + 0.4) * amplitude;
+    const bruit = (random() - 0.5) * amplitude * BRUIT;
     const x = Math.max(
       RAYON_PORTE + MARGE,
       Math.min(width - RAYON_PORTE - MARGE, width / 2 + onde + bruit),

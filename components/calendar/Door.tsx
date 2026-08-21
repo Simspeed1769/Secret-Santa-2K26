@@ -38,8 +38,12 @@ const BRAISE = (force: number) =>
 
 function faceFermee(status: DayStatus): React.CSSProperties {
   if (status === 'locked') {
+    // Givrée, et non pas bleue. Sur le sentier bordeaux, un aplat bleu marine
+    // faisait huit dalles froides alignées en bas de l'écran ; l'ardoise
+    // violacée dit la même chose — c'est fermé, c'est gelé — sans découper un
+    // second décor dans le premier. Le voile de givre reste, un cran plus vif.
     return {
-      backgroundImage: `${FEUTRE}, radial-gradient(120% 90% at 30% 8%, rgba(143,168,196,0.22) 0%, transparent 58%), ${BRAISE(0.16)}, linear-gradient(180deg, #16223a 0%, #0d1526 100%)`,
+      backgroundImage: `${FEUTRE}, radial-gradient(120% 90% at 30% 8%, rgba(176,192,214,0.26) 0%, transparent 58%), ${BRAISE(0.18)}, linear-gradient(180deg, #2a2436 0%, #171320 100%)`,
       backgroundBlendMode: 'overlay, screen, screen, normal',
       backgroundSize: '90px 90px, cover, cover, cover',
     };
@@ -62,8 +66,14 @@ function faceFermee(status: DayStatus): React.CSSProperties {
   };
 }
 
+/** La face d'une porte terminée.
+ *
+ *  Bordeaux très profond, et non plus bleu nuit : sur le fond chaud du sentier, un
+ *  aplat bleu creusait un trou froid dans la scène. Elle reste nettement plus sombre
+ *  que le rouge d'une porte à ouvrir — une porte faite est au repos, elle ne réclame
+ *  plus rien — mais elle appartient désormais au même monde. */
 const FACE_OUVERTE: React.CSSProperties = {
-  backgroundImage: `${FEUTRE}, ${BRAISE(0.26)}, linear-gradient(180deg, #1c2740 0%, #0e1626 100%)`,
+  backgroundImage: `${FEUTRE}, ${BRAISE(0.3)}, linear-gradient(180deg, #3d1622 0%, #200a11 100%)`,
   backgroundBlendMode: 'overlay, screen, normal',
   backgroundSize: '90px 90px, cover, cover',
 };

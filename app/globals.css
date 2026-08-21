@@ -47,6 +47,12 @@
   html,
   body {
     height: 100%;
+    /* Le décor déborde volontairement : halos des ampoules, nappes du foyer,
+       traînée du traîneau. Ce débordement doit éclairer les bords, pas ouvrir
+       une barre de défilement latérale.
+       `clip` plutôt que `hidden` : `hidden` ferait de la racine un conteneur de
+       défilement et casserait l'ancrage au scroll. */
+    overflow-x: clip;
   }
 
   body {
