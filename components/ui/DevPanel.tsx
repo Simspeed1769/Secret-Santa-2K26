@@ -20,13 +20,10 @@ import { SPRING } from '@/lib/motion';
 const IS_DEV = process.env.NODE_ENV !== 'production';
 const ANNEE = process.env.NEXT_PUBLIC_ADVENT_YEAR ?? '2026';
 
-const COMPTES = [
-  'simon@forsides.com',
-  'alice@forsides.com',
-  'bob@forsides.com',
-  'chloe@forsides.com',
-  'david@forsides.com',
-];
+/** Un seul compte de bascule : celui depuis lequel on travaille.
+ *  Les autres existent en base pour peupler le classement et verifier les refus,
+ *  mais on n'a pas besoin de sauter de l'un a l'autre depuis le panneau. */
+const COMPTES = ['simon@forsides.com'];
 
 const MOT_DE_PASSE = 'noel2026';
 
@@ -137,7 +134,7 @@ export default function DevPanel() {
             </button>
 
             <p className="mb-1.5 text-givre">Utilisateur</p>
-            <div className="mb-4 grid grid-cols-2 gap-1.5">
+            <div className="mb-4 grid grid-cols-1 gap-1.5">
               {COMPTES.map((email) => (
                 <button
                   key={email}
@@ -147,7 +144,7 @@ export default function DevPanel() {
                     user?.email === email ? 'border-or/60 text-or' : 'border-neige/12 text-neige/70'
                   }`}
                 >
-                  {email.split('@')[0]}
+                  {email}
                 </button>
               ))}
             </div>

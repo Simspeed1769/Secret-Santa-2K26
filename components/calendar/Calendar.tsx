@@ -61,6 +61,8 @@ export default function Calendar() {
   const [parcoursOuvert, setParcours] = useState(false);
   const [degel, setDegel] = useState<number | null>(null);
   const [finaleActif, setFinaleActif] = useState(false);
+  // Message de panne : affiche a la place du sentier vide quand l'etat manque.
+  const [panne, setPanne] = useState<string | null>(null);
 
   const conteneur = useRef<HTMLDivElement>(null);
   const centreFait = useRef(false);
@@ -72,15 +74,36 @@ export default function Calendar() {
 
   /* ------------------------------------------------------------- données ---- */
 
+  /** Charger l'état des vingt-quatre jours.
+   *
+   *  Cette fonction abandonnait en silence quand la requête échouait. Le sentier,
+   *  lui, ne dépend que de la largeur : on se retrouvait donc devant un ruban, des
+   *  motifs et de la neige, **sans une seule porte**, sans un mot d'explication.
+   *  Un écran qui ne dit rien est cassé même quand le code, lui, fait ce qu'on
+   *  lui a demandé.
+   *
+   *  Désormais : un 401 renvoie à la connexion — la session a expiré, c'est la
+   *  seule issue utile. Tout le reste s'affiche. */
   const charger = useCallback(async () => {
     try {
       const res = await apiFetch('/api/days');
-      if (!res.ok) return;
+
+      if (res.status === 401) {
+        await logout();
+        return;
+      }
+      if (!res.ok) {
+        setPanne(`Le calendrier n'a pas pu être chargé (erreur ${res.status}).`);
+        return;
+      }
+
+      setPanne(null);
       setState((await res.json()) as CalendarState);
     } catch {
-      /* hors ligne : on garde l'état précédent plutôt que de vider l'écran */
+      // Hors ligne : on garde l'état précédent s'il y en a un, sinon on le dit.
+      setPanne((p) => p ?? 'Connexion au serveur impossible. Vérifiez votre réseau.');
     }
-  }, []);
+  }, [logout]);
 
   useEffect(() => {
     void charger();
@@ -354,6 +377,37 @@ export default function Calendar() {
                 reduced={reduced}
               />
             </motion.div>
+          )}
+
+          {/* L'état manque : on le dit, au lieu de laisser le décor tourner à vide.
+              Le sentier ne dépend que de la largeur, il s'affiche donc toujours —
+              et sans ce message on croirait l'application cassée sans savoir
+              pourquoi. */}
+          {!state && (
+            <div className="absolute inset-x-0 top-24 px-6">
+              <Colonne>
+                <div className="verre rounded-[20px] p-5 text-center">
+                  {panne ? (
+                    <>
+                      <p className="text-[14.5px] leading-relaxed text-neige/90">{panne}</p>
+                      <motion.button
+                        type="button"
+                        onClick={() => void charger()}
+                        whileTap={{ scale: 0.97 }}
+                        transition={SPRING.micro}
+                        className="mt-4 h-12 w-full rounded-[12px] bg-linear-to-b from-or-clair to-or font-semibold text-bordeaux"
+                      >
+                        Réessayer
+                      </motion.button>
+                    </>
+                  ) : (
+                    <p className="text-[14px] text-neige/70" aria-live="polite">
+                      Chargement du calendrier…
+                    </p>
+                  )}
+                </div>
+              </Colonne>
+            </div>
           )}
 
           {trail && state && (

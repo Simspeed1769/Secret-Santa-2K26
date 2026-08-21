@@ -6,40 +6,50 @@ import { motion, useReducedMotion } from 'motion/react';
 import { useAudio } from '@/lib/audio/AudioProvider';
 import { EASE, SPRING } from '@/lib/motion';
 
-/** La séquence d'ouverture — trois secondes et demie, une fois par session.
+/** La séquence d'ouverture — quatre secondes, une fois par session.
  *
- *  Elle raconte **le logo qui se fabrique**, et rien d'autre.
- *
- *  Une première version faisait apparaître notre couronne de houx, puis le logo
- *  par-dessus. On voyait le raccord : ce n'était pas le même objet qui se
- *  transformait, c'en était un qui remplaçait l'autre. Ici, les deux pièces
- *  animées **sont** les deux morceaux du vrai logo, découpés dans le fichier
- *  d'origine (`scripts/decouper-logo.mjs`) le long de la bande de fourrure.
+ *  Elle raconte **le logo qui se fabrique**, en deux temps.
  *
  *  0.00 → la nuit, un halo qui s'ouvre
- *  0.25 → l'anneau arrive **en tournant**, loin, et ralentit en approchant
- *  1.35 → le bonnet tombe du haut et se pose : le logo est complet
- *  1.75 → poudrerie à l'impact, un anneau d'or s'ouvre
- *  2.15 → « Secret Forsides » monte
- *  3.50 → tout recule, l'accueil prend la place
+ *  0.20 → un trait part du haut et **fait le tour** : la boucle se dessine
+ *  1.35 → le tour est bouclé, l'anneau plein prend la place du trait
+ *  1.80 → l'anneau étant **entier**, le bonnet tombe du haut et se pose
+ *  2.20 → poudrerie à l'impact, un anneau d'or s'ouvre
+ *  2.60 → « Secret Forsides » monte
+ *  4.00 → tout recule, l'accueil prend la place
  *
- *  L'anneau Forsides est **ouvert** par construction : la pièce sans son bonnet
- *  n'a pas l'air cassée, elle a l'air de la marque. C'est ce qui rend le découpage
- *  possible — et c'est le bonnet qui vient refermer l'ouverture.
+ *  Deux versions ont été écartées en chemin, et il vaut la peine de dire pourquoi.
+ *  La première montrait notre couronne de houx puis le logo par-dessus : on voyait
+ *  le raccord, ce n'était pas le même objet qui se transformait. La seconde faisait
+ *  arriver en tournant l'anneau **découpé** du logo coiffé — mais cet anneau-là est
+ *  rogné de son arc supérieur, celui que le bonnet masquait, et l'œil le voyait
+ *  entamé.
  *
- *  Rien d'autre que `transform` et `opacity` n'est animé. */
+ *  Ici l'anneau se dessine d'abord comme un trait qui boucle, puis cède la place au
+ *  vrai anneau, complet. Ce n'est qu'une fois entier qu'il reçoit son bonnet : on ne
+ *  coiffe pas un objet inachevé.
+ *
+ *  Rien d'autre que `transform`, `opacity` et l'unique `pathLength` toléré par la
+ *  règle 4 n'est animé. */
 
-const DUREE = 3500;
+const DUREE = 4000;
 const DUREE_REDUITE = 900;
 
 /** La partition, en secondes. Groupée ici pour se relire d'un coup d'œil : c'est
  *  en la dispersant dans le JSX qu'on avait laissé un trou au milieu. */
 const T = {
-  anneau: 0.25,
-  chute: 1.35,
-  impact: 1.75,
-  signature: 2.15,
+  /** Le trait part du haut et fait le tour. */
+  trace: 0.2,
+  /** Le tour est bouclé : le trait cède la place à l'anneau plein. */
+  boucle: 1.35,
+  /** Le bonnet tombe, une fois l'anneau **entier**. */
+  chute: 1.8,
+  impact: 2.2,
+  signature: 2.6,
 } as const;
+
+/** Durée du tracé, en secondes. */
+const DUREE_TRACE = T.boucle - T.trace;
 
 /** La poudrerie de l'impact : huit éclats en couronne, positions fixes.
  *  Une intro doit être identique à chaque fois — le hasard n'a rien à y faire. */
@@ -69,6 +79,7 @@ export default function IntroSequence({ onDone }: { onDone: () => void }) {
       // Le son ne part que si l'utilisateur a déjà interagi avec le site
       // (rechargement, retour). Sinon la séquence est muette : c'est normal.
       play('whoosh');
+      at(T.boucle * 1000 - 90, () => play('sparkle'));
       // La cloche tombe **avec** le bonnet : un son en retard sur l'image lui
       // retire tout son poids.
       at(T.impact * 1000 - 70, () => play('door'));
@@ -104,32 +115,68 @@ export default function IntroSequence({ onDone }: { onDone: () => void }) {
             transition={{ duration: reduced ? 0.3 : 2.8, ease: EASE.standard }}
           />
 
-          {/* L'anneau. Il vient de loin en tournant sur lui-même, et le ressort
-              le retient juste avant l'arrêt — c'est ce retard qui donne la masse. */}
+          {/* PREMIER TEMPS — le cercle se crée.
+              Un trait part du haut et fait le tour, à vitesse constante. Ce n'est
+              ni un balayage vertical ni un rideau horizontal : c'est la boucle
+              elle-même qui se referme, et c'est ce qui fait qu'on voit *un anneau
+              se fabriquer* plutôt qu'une image se dévoiler.
+
+              C'est l'unique `pathLength` autorisé du projet (règle 4 de
+              CLAUDE.md) : un seul tracé, une seule seconde, hors de tout scroll. */}
+          {!reduced && (
+            <motion.svg
+              viewBox="0 0 100 100"
+              className={`absolute ${taille} -rotate-90`}
+              fill="none"
+              aria-hidden
+              initial={{ opacity: 1 }}
+              animate={{ opacity: 0 }}
+              transition={{ duration: 0.34, delay: T.boucle }}
+            >
+              <defs>
+                <linearGradient id="traitAnneau" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stopColor="#F0605A" />
+                  <stop offset="55%" stopColor="#E2342A" />
+                  <stop offset="100%" stopColor="#8E1A18" />
+                </linearGradient>
+              </defs>
+              <motion.circle
+                cx="50"
+                cy="50"
+                r="31"
+                stroke="url(#traitAnneau)"
+                strokeWidth="17"
+                strokeLinecap="round"
+                initial={{ pathLength: 0, opacity: 0 }}
+                animate={{ pathLength: 1, opacity: 1 }}
+                transition={{
+                  pathLength: { duration: DUREE_TRACE, delay: T.trace, ease: EASE.standard },
+                  opacity: { duration: 0.18, delay: T.trace },
+                }}
+              />
+            </motion.svg>
+          )}
+
+          {/* Le relais : l'anneau plein prend la place du trait au moment exact où
+              la boucle se referme. Il est **entier** — pas l'anneau rogné qu'on
+              obtient en retirant le bonnet du logo. */}
           <motion.div
             className={`absolute ${taille}`}
-            initial={
-              reduced
-                ? { opacity: 0, rotate: 0, scale: 1 }
-                : { opacity: 0, rotate: -290, scale: 0.32 }
-            }
-            animate={{ opacity: 1, rotate: 0, scale: 1 }}
+            initial={{ opacity: 0, scale: reduced ? 1 : 0.94 }}
+            animate={{ opacity: 1, scale: 1 }}
             transition={
               reduced
                 ? { duration: 0.4 }
-                : {
-                    ...SPRING.door,
-                    delay: T.anneau,
-                    opacity: { duration: 0.3, delay: T.anneau },
-                  }
+                : { duration: 0.4, delay: T.boucle, ease: EASE.entree }
             }
           >
             <Image
-              src="/logo-bonnet-anneau.png"
+              src="/logo-anneau-plein.png"
               alt=""
               width={268}
               height={268}
               priority
+              unoptimized
               className="h-full w-full object-contain drop-shadow-[0_18px_38px_rgba(0,0,0,0.45)]"
             />
           </motion.div>
@@ -157,6 +204,7 @@ export default function IntroSequence({ onDone }: { onDone: () => void }) {
               width={268}
               height={268}
               priority
+              unoptimized
               className="h-full w-full object-contain drop-shadow-[0_16px_30px_rgba(0,0,0,0.4)]"
             />
           </motion.div>
@@ -200,6 +248,7 @@ export default function IntroSequence({ onDone }: { onDone: () => void }) {
             width={248}
             height={46}
             priority
+            unoptimized
             style={{ height: 'auto' }}
             className="w-[248px] drop-shadow-[0_4px_18px_rgba(0,0,0,0.45)]"
           />
