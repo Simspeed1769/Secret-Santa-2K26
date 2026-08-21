@@ -38,3 +38,7 @@ test-results/
 Old_Secret_Forsides/
 *firebase_config*.json
 *private_info*.csv
+
+# Impeccable : le cache du detecteur et la config locale sont propres a la machine.
+.impeccable/hook.cache.json
+.impeccable/config.local.json

@@ -130,11 +130,37 @@
     background: radial-gradient(115% 85% at 50% 42%, transparent 42%, rgba(6, 6, 12, 0.72) 100%);
   }
 
+  /* La dorure.
+     Ce n'est pas un dégradé décoratif — le piège classique du texte multicolore
+     posé sur un titre sans raison. C'est une rampe d'**une seule teinte**, du
+     reflet clair en haut à l'ombre du métal en bas : elle imite la feuille d'or,
+     qui est la matière du calendrier. Elle reste donc réservée aux chiffres, aux
+     montants et aux mots que la marque met en relief.
+
+     `color` est posé AVANT le découpage : si le fond ne se peint pas — mode
+     contraste forcé, impression, moteur ancien — le texte reste lisible en or
+     plein au lieu de disparaître. Un titre invisible est un bug, pas un style. */
   .texte-or {
+    color: var(--color-or);
     background: linear-gradient(180deg, var(--color-or-clair) 0%, var(--color-or) 55%, #a9834a 100%);
+    /* impeccable-disable-next-line gradient-text -- dorure monochrome, et non un dégradé décoratif : une seule teinte du reflet à l'ombre, avec un `color` de repli au-dessus. */
     -webkit-background-clip: text;
     background-clip: text;
-    color: transparent;
+  }
+
+  @supports (background-clip: text) or (-webkit-background-clip: text) {
+    .texte-or {
+      color: transparent;
+    }
+  }
+
+  /* En contraste forcé, le système impose ses couleurs : on lui rend la main
+     entièrement plutôt que de lui opposer une transparence. */
+  @media (forced-colors: active) {
+    .texte-or {
+      background: none;
+      color: currentColor;
+    }
   }
 
   /* Un halo est une couche pré-rendue qu'on met à l'échelle — jamais un
