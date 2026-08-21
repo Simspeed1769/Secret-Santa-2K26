@@ -42,3 +42,6 @@ Old_Secret_Forsides/
 # Impeccable : le cache du detecteur et la config locale sont propres a la machine.
 .impeccable/hook.cache.json
 .impeccable/config.local.json
+
+# L etat des lieux est genere : npm run etat
+Secret Forsides — etat des lieux.docx
