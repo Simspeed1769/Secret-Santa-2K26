@@ -18,7 +18,8 @@
     "demo": "node scripts/demo.mjs",
     "arc": "node scripts/arc.mjs",
     "etat": "node scripts/etat-des-lieux.mjs",
-    "logo": "node scripts/decouper-logo.mjs"
+    "logo": "node scripts/decouper-logo.mjs",
+    "anneau": "node scripts/anneau-complet.mjs"
   },
   "dependencies": {
     "firebase": "^12.17.1",

@@ -140,12 +140,16 @@ export default function IntroSequence({ onDone }: { onDone: () => void }) {
                   <stop offset="100%" stopColor="#8E1A18" />
                 </linearGradient>
               </defs>
+              {/* Le tracé est calé sur la géométrie **mesurée** de l'anneau —
+                  centre et rayons calculés par `npm run anneau`. Un cercle
+                  approché laissait voir un saut au moment du relais : le trait
+                  finissait ailleurs que là où l'image commençait. */}
               <motion.circle
-                cx="50"
-                cy="50"
-                r="31"
+                cx="48.5"
+                cy="54.6"
+                r="25.7"
                 stroke="url(#traitAnneau)"
-                strokeWidth="17"
+                strokeWidth="13.7"
                 strokeLinecap="round"
                 initial={{ pathLength: 0, opacity: 0 }}
                 animate={{ pathLength: 1, opacity: 1 }}
@@ -171,7 +175,7 @@ export default function IntroSequence({ onDone }: { onDone: () => void }) {
             }
           >
             <Image
-              src="/logo-anneau-plein.png"
+              src="/logo-anneau-complet.png"
               alt=""
               width={268}
               height={268}
@@ -206,6 +210,18 @@ export default function IntroSequence({ onDone }: { onDone: () => void }) {
               priority
               unoptimized
               className="h-full w-full object-contain drop-shadow-[0_16px_30px_rgba(0,0,0,0.4)]"
+            />
+            {/* Le pompon tombe avec le bonnet. Il est un fichier a part parce
+                qu'il devra penduler, mais tant que ce mouvement n'est pas ecrit
+                il ne doit surtout pas manquer a l'image. */}
+            <Image
+              src="/logo-bonnet-pompon.png"
+              alt=""
+              width={268}
+              height={268}
+              priority
+              unoptimized
+              className="absolute inset-0 h-full w-full object-contain"
             />
           </motion.div>
 
