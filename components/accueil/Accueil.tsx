@@ -342,14 +342,18 @@ export default function Accueil() {
 
       <Hero />
 
-      {/* La connexion, tout de suite. */}
-      <section id="connexion" className="relative pt-7">
+      {/* Le compte à rebours passe **avant** la connexion, et en grand : c'est la
+          première chose que veut savoir celui qui arrive en novembre. Le
+          formulaire, lui, n'a pas besoin de crier — on sait à quoi il sert. */}
+      <section className="relative flex flex-col items-center pt-8">
+        <CompteARebours />
+      </section>
+
+      <section id="connexion" className="relative pt-8">
         <LoginScreen encastre />
       </section>
 
-      <section className="relative flex flex-col items-center gap-7 pt-10">
-        <CompteARebours />
-
+      <section className="relative flex flex-col items-center pt-8">
         <motion.a
           href="#principe"
           initial={{ opacity: 0 }}

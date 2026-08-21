@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useAuth } from '@/components/auth/AuthProvider';
 import { apiFetch } from '@/lib/firebase/client';
@@ -21,11 +21,11 @@ const IS_DEV = process.env.NODE_ENV !== 'production';
 const ANNEE = process.env.NEXT_PUBLIC_ADVENT_YEAR ?? '2026';
 
 const COMPTES = [
+  'simon@forsides.com',
   'alice@forsides.com',
   'bob@forsides.com',
   'chloe@forsides.com',
   'david@forsides.com',
-  'eve@forsides.com',
 ];
 
 const MOT_DE_PASSE = 'noel2026';
@@ -39,6 +39,7 @@ export default function DevPanel() {
   const [ouvert, setOuvert] = useState(false);
   const [jour, setJour] = useState(0);
   const [perf, setPerf] = useState({ fps: 60, quality: 1 });
+  const minuterieDate = useRef<number | undefined>(undefined);
 
   useEffect(() => {
     if (!IS_DEV || !ouvert) return;
@@ -51,15 +52,29 @@ export default function DevPanel() {
 
   if (!IS_DEV) return null;
 
-  const poserDate = async (valeur: number) => {
+  /** Poser la date, et que ça prenne effet **tout de suite**.
+   *
+   *  Le curseur émettait une requête par cran pendant qu'on le glissait : une
+   *  quinzaine d'appels concurrents dont la dernière réponse n'était pas
+   *  forcément celle du dernier cran. L'écran restait donc sur une date
+   *  intermédiaire, et il fallait recharger pour s'en sortir — c'est ce qui
+   *  donnait l'impression qu'il fallait réinitialiser la progression.
+   *
+   *  Le curseur ne fait plus qu'afficher ; seule la dernière valeur, 160 ms après
+   *  le dernier mouvement, part au serveur. Et on attend la réponse avant de
+   *  redemander l'état : sans cette attente, on relit l'ancien cookie. */
+  const poserDate = (valeur: number) => {
     setJour(valeur);
-    const date = valeur === 0 ? null : `${ANNEE}-12-${String(valeur).padStart(2, '0')}`;
-    await apiFetch('/api/dev', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'setDate', date }),
-    });
-    rafraichir();
+    window.clearTimeout(minuterieDate.current);
+    minuterieDate.current = window.setTimeout(async () => {
+      const date = valeur === 0 ? null : `${ANNEE}-12-${String(valeur).padStart(2, '0')}`;
+      await apiFetch('/api/dev', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'setDate', date }),
+      });
+      rafraichir();
+    }, 160);
   };
 
   const reinitialiser = async () => {

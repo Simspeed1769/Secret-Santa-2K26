@@ -40,7 +40,7 @@ export default function Scene() {
       <Filantes />
       <Sleigh />
       <Hearth />
-      <Snowfield intensity={1.15} />
+      <Snowfield intensity={1.55} />
 
       {/* Le voile de nuit. Il se retire par le bas : le foyer est le premier
           endroit qui se dégage, la cime du ciel le dernier. */}

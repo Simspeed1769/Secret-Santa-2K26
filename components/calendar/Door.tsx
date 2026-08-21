@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { burst } from '@/components/fx/GoldBurst';
+import { propagerOnde } from '@/lib/vent';
 import { useAudio } from '@/lib/audio/AudioProvider';
 import { haptic } from '@/lib/haptics';
 import { EASE, SPRING } from '@/lib/motion';
@@ -121,6 +122,8 @@ export default function Door({ day, status, done, x, y, restant, anciennete, del
   // le rafraîchissement de la progression : la porte ne doit pas se refermer entre-temps.
   const [retourneeIci, setRetournee] = useState(false);
   const [refus, setRefus] = useState(false);
+  // Vrai pendant la seconde qui suit l'ouverture : porte les couches d'éclat.
+  const [eclat, setEclat] = useState(false);
 
   const verrouille = status === 'locked';
   const flipped = done || retourneeIci;
@@ -152,18 +155,42 @@ export default function Door({ day, status, done, x, y, restant, anciennete, del
 
     {
       setRetournee(true);
-      // Les particules jaillissent quand la porte franchit les 90°, pas avant :
-      // c'est l'instant où l'oeil « voit » quelque chose sortir.
+      const cx = rect ? rect.x + rect.width / 2 : 0;
+      const cy = rect ? rect.y + rect.height / 2 : 0;
+
+      // L'ouverture en trois temps.
+      //
+      // Une seule gerbe de quarante grains, c'était une confirmation polie. Une
+      // porte qui s'ouvre pour la première fois est l'événement de la soirée : il
+      // lui faut une détonation, une onde qui bouscule la neige de toute la
+      // scène, et une pluie qui retombe après coup.
+      //
+      // Les trois passes viennent du **même pool pré-alloué** : rien n'est créé,
+      // et l'onde est celle que la neige écoute déjà (`lib/vent.ts`).
       window.setTimeout(
         () => {
-          if (rect) burst(rect.x + rect.width / 2, rect.y + rect.height / 2, 44);
+          if (rect) {
+            burst(cx, cy, 130);
+            propagerOnde(cx, cy, 2.4);
+          }
           play('sparkle');
+          haptic('success');
+          setEclat(true);
         },
-        reduced ? 0 : 190,
+        reduced ? 0 : 170,
       );
+
+      // La retombée : plus lente, plus large, elle donne sa profondeur au geste.
+      if (!reduced) {
+        window.setTimeout(() => {
+          if (rect) burst(cx, cy - 14, 70);
+        }, 400);
+      }
+
+      window.setTimeout(() => setEclat(false), reduced ? 200 : 1000);
     }
 
-    window.setTimeout(() => onOpen(day, rect, false), reduced ? 60 : 420);
+    window.setTimeout(() => onOpen(day, rect, false), reduced ? 60 : 560);
   };
 
   const libelle = verrouille
@@ -210,6 +237,39 @@ export default function Door({ day, status, done, x, y, restant, anciennete, del
           />
         </>
       )}
+
+      {/* L'éclat d'ouverture : deux anneaux de lumière qui partent de la porte,
+          décalés de 90 ms. Un seul anneau se lit comme un halo ; deux se lisent
+          comme une détonation. Ce sont des couches mises à l'échelle — jamais un
+          `box-shadow` animé (règle 4). */}
+      <AnimatePresence>
+        {eclat && !reduced && (
+          <>
+            <motion.span
+              key="onde-1"
+              aria-hidden
+              className="pointer-events-none absolute left-1/2 top-1/2 h-[92px] w-[92px] -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-or-clair"
+              initial={{ opacity: 0, scale: 0.5 }}
+              animate={{ opacity: [0, 0.85, 0], scale: [0.5, 2.6, 3.4] }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.85, ease: EASE.sortie }}
+            />
+            <motion.span
+              key="onde-2"
+              aria-hidden
+              className="pointer-events-none absolute left-1/2 top-1/2 h-[92px] w-[92px] -translate-x-1/2 -translate-y-1/2 rounded-full"
+              style={{
+                background:
+                  'radial-gradient(circle, rgba(255,236,190,0.75) 0%, rgba(240,160,60,0.32) 38%, transparent 70%)',
+              }}
+              initial={{ opacity: 0, scale: 0.4 }}
+              animate={{ opacity: [0, 0.95, 0], scale: [0.4, 2.1, 2.9] }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.95, delay: 0.09, ease: EASE.sortie }}
+            />
+          </>
+        )}
+      </AnimatePresence>
 
       <motion.button
         ref={ref}

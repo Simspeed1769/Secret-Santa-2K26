@@ -3,55 +3,49 @@
 import Image from 'next/image';
 import { useEffect, useRef } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import Wreath from '@/components/intro/Wreath';
 import { useAudio } from '@/lib/audio/AudioProvider';
 import { EASE, SPRING } from '@/lib/motion';
 
-/** La séquence d'ouverture — quatre secondes, une fois par session.
+/** La séquence d'ouverture — trois secondes et demie, une fois par session.
  *
- *  Elle raconte une seule chose : **l'anneau Forsides devient un anneau de Noël.**
+ *  Elle raconte **le logo qui se fabrique**, et rien d'autre.
  *
- *  0.00 → la nuit s'ouvre, la neige démarre
- *  0.35 → l'anneau se trace, seul, sobre : c'est la marque
- *  1.30 → le feuillage pousse — l'anneau devient couronne
- *  2.05 → la couronne s'efface et **le bonnet tombe** sur l'anneau, qui rebondit
- *  2.45 → poudrerie à l'impact, éclat d'or, la marque est coiffée
- *  2.90 → le mot-symbole et la ligne de titre montent
- *  4.00 → tout recule, la connexion prend la place
+ *  Une première version faisait apparaître notre couronne de houx, puis le logo
+ *  par-dessus. On voyait le raccord : ce n'était pas le même objet qui se
+ *  transformait, c'en était un qui remplaçait l'autre. Ici, les deux pièces
+ *  animées **sont** les deux morceaux du vrai logo, découpés dans le fichier
+ *  d'origine (`scripts/decouper-logo.mjs`) le long de la bande de fourrure.
  *
- *  Le bonnet ne fond pas en apparition : il **tombe et rebondit**. Un logo qui
- *  apparaît est un logo qu'on a posé ; un logo qui tombe est un événement. C'est
- *  toute la différence entre une page de garde et une ouverture.
+ *  0.00 → la nuit, un halo qui s'ouvre
+ *  0.25 → l'anneau arrive **en tournant**, loin, et ralentit en approchant
+ *  1.35 → le bonnet tombe du haut et se pose : le logo est complet
+ *  1.75 → poudrerie à l'impact, un anneau d'or s'ouvre
+ *  2.15 → « Secret Forsides » monte
+ *  3.50 → tout recule, l'accueil prend la place
  *
- *  Rien d'autre que `transform` et `opacity` n'est animé — le halo et la poudrerie
- *  sont des couches pré-rendues qu'on met à l'échelle.
+ *  L'anneau Forsides est **ouvert** par construction : la pièce sans son bonnet
+ *  n'a pas l'air cassée, elle a l'air de la marque. C'est ce qui rend le découpage
+ *  possible — et c'est le bonnet qui vient refermer l'ouverture.
  *
- *  Toujours interruptible : un appui n'importe où termine immédiatement. */
+ *  Rien d'autre que `transform` et `opacity` n'est animé. */
 
 const DUREE = 3500;
 const DUREE_REDUITE = 900;
 
-/** Instants clés, en secondes. Les garder ici plutôt qu'éparpillés dans le JSX :
- *  c'est la partition, et on la relit d'un coup d'œil. */
+/** La partition, en secondes. Groupée ici pour se relire d'un coup d'œil : c'est
+ *  en la dispersant dans le JSX qu'on avait laissé un trou au milieu. */
 const T = {
-  couronne: 1.15,
-  chute: 1.62,
-  impact: 2.02,
-  signature: 2.45,
+  anneau: 0.25,
+  chute: 1.35,
+  impact: 1.75,
+  signature: 2.15,
 } as const;
 
-/** La couronne doit tenir **jusqu'à** la chute, pas s'éteindre avant : un premier
- *  jet la faisait disparaître une demi-seconde trop tôt, et l'écran restait vide
- *  entre les deux gestes. Un trou au milieu d'une ouverture de trois secondes se
- *  remarque plus qu'une seconde de trop. */
-const SORTIE_COURONNE = 0.3;
-const DUREE_COURONNE = T.chute + SORTIE_COURONNE;
-
-/** La poudrerie de l'impact : huit éclats projetés en couronne.
- *  Positions fixes, pas de hasard — une intro doit être identique à chaque fois. */
+/** La poudrerie de l'impact : huit éclats en couronne, positions fixes.
+ *  Une intro doit être identique à chaque fois — le hasard n'a rien à y faire. */
 const ECLATS = Array.from({ length: 8 }, (_, i) => {
   const angle = (i / 8) * Math.PI * 2 - Math.PI / 2;
-  return { x: Math.cos(angle) * 96, y: Math.sin(angle) * 62 + 24, delai: i * 0.014 };
+  return { x: Math.cos(angle) * 104, y: Math.sin(angle) * 66 + 26, delai: i * 0.014 };
 });
 
 export default function IntroSequence({ onDone }: { onDone: () => void }) {
@@ -72,13 +66,12 @@ export default function IntroSequence({ onDone }: { onDone: () => void }) {
     if (reduced) {
       at(DUREE_REDUITE, finish);
     } else {
-      // Le son ne partira que si l'utilisateur a déjà interagi avec le site
-      // (rechargement, retour). Sinon la séquence est simplement muette : c'est normal.
+      // Le son ne part que si l'utilisateur a déjà interagi avec le site
+      // (rechargement, retour). Sinon la séquence est muette : c'est normal.
       play('whoosh');
-      at(T.couronne * 1000, () => play('sparkle'));
-      // La cloche tombe **avec** le bonnet, pas après : le son en retard sur
-      // l'image casse l'impression de poids.
-      at(T.impact * 1000 - 60, () => play('door'));
+      // La cloche tombe **avec** le bonnet : un son en retard sur l'image lui
+      // retire tout son poids.
+      at(T.impact * 1000 - 70, () => play('door'));
       at(T.signature * 1000, () => play('reveal'));
       at(DUREE, finish);
     }
@@ -86,6 +79,8 @@ export default function IntroSequence({ onDone }: { onDone: () => void }) {
     return () => timers.forEach(window.clearTimeout);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reduced]);
+
+  const taille = 'h-[min(60vw,268px)] w-[min(60vw,268px)]';
 
   return (
     <motion.div
@@ -96,58 +91,77 @@ export default function IntroSequence({ onDone }: { onDone: () => void }) {
     >
       <div className="relative flex h-full flex-col items-center justify-center gap-10 px-6">
         <div className="relative grid place-items-center">
-          {/* Halo : une couche pré-rendue qu'on met à l'échelle, jamais un box-shadow animé. */}
+          {/* Halo : une couche pré-rendue qu'on met à l'échelle, jamais un
+              box-shadow animé. */}
           <motion.div
             aria-hidden
-            className="halo-rouge pointer-events-none absolute h-[420px] w-[420px] rounded-full"
+            className="halo-rouge pointer-events-none absolute h-[430px] w-[430px] rounded-full"
             initial={{ opacity: 0, scale: 0.4 }}
-            animate={{ opacity: reduced ? 0.5 : [0, 0.3, 0.55, 0.85], scale: reduced ? 1 : [0.4, 0.9, 1, 1.14] }}
-            transition={{ duration: reduced ? 0.3 : 3, ease: EASE.standard }}
+            animate={{
+              opacity: reduced ? 0.5 : [0, 0.34, 0.6, 0.88],
+              scale: reduced ? 1 : [0.4, 0.92, 1.02, 1.16],
+            }}
+            transition={{ duration: reduced ? 0.3 : 2.8, ease: EASE.standard }}
           />
 
-          {/* La couronne : elle a le premier mot, puis elle cède la place. */}
-          {!reduced && (
-            <motion.div
-              className="absolute h-[min(66vw,300px)] w-[min(66vw,300px)]"
-              initial={{ scale: 0.86, opacity: 0 }}
-              animate={{ scale: [0.86, 1, 1, 0.94], opacity: [0, 1, 1, 0] }}
-              transition={{
-                duration: DUREE_COURONNE,
-                times: [0, 0.26, T.chute / DUREE_COURONNE, 1],
-                ease: EASE.standard,
-              }}
-            >
-              <Wreath reduced={false} />
-            </motion.div>
-          )}
-
-          {/* Le logo coiffé. Il descend de haut, dépasse, revient : c'est le
-              dépassement du ressort qui fait le poids du bonnet. */}
+          {/* L'anneau. Il vient de loin en tournant sur lui-même, et le ressort
+              le retient juste avant l'arrêt — c'est ce retard qui donne la masse. */}
           <motion.div
-            className="relative h-[min(58vw,262px)] w-[min(58vw,262px)]"
+            className={`absolute ${taille}`}
+            initial={
+              reduced
+                ? { opacity: 0, rotate: 0, scale: 1 }
+                : { opacity: 0, rotate: -290, scale: 0.32 }
+            }
+            animate={{ opacity: 1, rotate: 0, scale: 1 }}
+            transition={
+              reduced
+                ? { duration: 0.4 }
+                : {
+                    ...SPRING.door,
+                    delay: T.anneau,
+                    opacity: { duration: 0.3, delay: T.anneau },
+                  }
+            }
+          >
+            <Image
+              src="/logo-bonnet-anneau.png"
+              alt=""
+              width={268}
+              height={268}
+              priority
+              className="h-full w-full object-contain drop-shadow-[0_18px_38px_rgba(0,0,0,0.45)]"
+            />
+          </motion.div>
+
+          {/* Le bonnet. Il tombe du haut, dépasse, revient : le dépassement du
+              ressort fait son poids. Il referme l'ouverture de l'anneau, et le
+              logo est complet — ce sont les deux moitiés du même fichier. */}
+          <motion.div
+            className={`relative ${taille}`}
             initial={
               reduced
                 ? { opacity: 0, y: 0, scale: 1 }
-                : { opacity: 0, y: -190, scale: 0.72, rotate: -14 }
+                : { opacity: 0, y: -230, scale: 0.78, rotate: -18 }
             }
             animate={{ opacity: 1, y: 0, scale: 1, rotate: 0 }}
             transition={
               reduced
-                ? { duration: 0.45, delay: 0.1 }
-                : { ...SPRING.door, delay: T.chute, opacity: { duration: 0.22, delay: T.chute } }
+                ? { duration: 0.4, delay: 0.15 }
+                : { ...SPRING.door, delay: T.chute, opacity: { duration: 0.18, delay: T.chute } }
             }
           >
             <Image
-              src="/logo-bonnet.png"
+              src="/logo-bonnet-chapeau.png"
               alt="Secret Forsides"
-              width={262}
-              height={262}
+              width={268}
+              height={268}
               priority
-              className="h-full w-full object-contain drop-shadow-[0_22px_46px_rgba(0,0,0,0.5)]"
+              className="h-full w-full object-contain drop-shadow-[0_16px_30px_rgba(0,0,0,0.4)]"
             />
           </motion.div>
 
-          {/* La poudrerie de l'impact : la neige que le bonnet fait sauter. */}
+          {/* La poudrerie : la neige que le bonnet fait sauter en se posant. */}
           {!reduced &&
             ECLATS.map((eclat, i) => (
               <motion.span
@@ -155,29 +169,20 @@ export default function IntroSequence({ onDone }: { onDone: () => void }) {
                 aria-hidden
                 className="pointer-events-none absolute h-[7px] w-[7px] rounded-full bg-neige"
                 initial={{ opacity: 0, x: 0, y: 0, scale: 0.4 }}
-                animate={{
-                  opacity: [0, 0.95, 0],
-                  x: eclat.x,
-                  y: eclat.y,
-                  scale: [0.4, 1, 0.25],
-                }}
-                transition={{
-                  duration: 0.85,
-                  delay: T.impact + eclat.delai,
-                  ease: EASE.sortie,
-                }}
+                animate={{ opacity: [0, 0.95, 0], x: eclat.x, y: eclat.y, scale: [0.4, 1, 0.25] }}
+                transition={{ duration: 0.85, delay: T.impact + eclat.delai, ease: EASE.sortie }}
               />
             ))}
 
-          {/* L'éclat d'or : un seul anneau qui s'ouvre à l'impact, et c'est tout.
-              Deux effets simultanés au même endroit s'annulent. */}
+          {/* Un seul anneau d'or qui s'ouvre. Deux effets au même endroit
+              s'annulent l'un l'autre. */}
           {!reduced && (
             <motion.span
               aria-hidden
               className="pointer-events-none absolute rounded-full border-2 border-or-clair"
-              style={{ width: 200, height: 200 }}
+              style={{ width: 206, height: 206 }}
               initial={{ opacity: 0, scale: 0.5 }}
-              animate={{ opacity: [0, 0.7, 0], scale: [0.5, 1.5, 1.75] }}
+              animate={{ opacity: [0, 0.72, 0], scale: [0.5, 1.5, 1.78] }}
               transition={{ duration: 0.9, delay: T.impact, ease: EASE.sortie }}
             />
           )}
@@ -189,17 +194,14 @@ export default function IntroSequence({ onDone }: { onDone: () => void }) {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.55, delay: reduced ? 0.1 : T.signature, ease: EASE.entree }}
         >
-          {/* Le mot-symbole de l'édition précédente, détouré de son logo d'origine.
-              C'est celui-là que les collaborateurs reconnaissent — le logo
-              corporate Forsides, lui, n'a rien à faire ici. */}
           <Image
             src="/secret-forsides-mot.png"
             alt="Secret Forsides"
-            width={244}
-            height={45}
+            width={248}
+            height={46}
             priority
             style={{ height: 'auto' }}
-            className="w-[244px] drop-shadow-[0_4px_18px_rgba(0,0,0,0.45)]"
+            className="w-[248px] drop-shadow-[0_4px_18px_rgba(0,0,0,0.45)]"
           />
           <p className="font-display text-[12px] tracking-[0.42em] text-or uppercase">
             Calendrier de l&apos;Avent

@@ -24,12 +24,19 @@ if (!PROJECT_ID.startsWith('demo-') && process.env.SEED_ALLOW_PROD !== '1') {
   process.exit(1);
 }
 
+/** Les comptes d'essai.
+ *
+ *  Simon est le compte de travail : administrateur, c'est celui depuis lequel on
+ *  regarde l'application au quotidien. Alice reste administratrice elle aussi —
+ *  il faut au moins deux administrateurs pour vérifier qu'un droit ne tient pas
+ *  à une personne. Les trois autres sont des joueurs ordinaires : sans eux, le
+ *  classement n'a personne à classer et les refus ne se testent pas. */
 const USERS = [
+  { email: 'simon@forsides.com', displayName: 'Simon', entity: 'FR', equipe: 'Actuariat Paris', admin: true },
   { email: 'alice@forsides.com', displayName: 'Alice Rousseau', entity: 'FR', equipe: 'Actuariat Paris', admin: true },
   { email: 'bob@forsides.com', displayName: 'Bob Lemaire', entity: 'BE', equipe: 'Bruxelles' },
   { email: 'chloe@forsides.com', displayName: 'Chloé Nguyen', entity: 'LU', equipe: 'Luxembourg' },
   { email: 'david@forsides.com', displayName: 'David Traoré', entity: 'AF', equipe: 'Abidjan' },
-  { email: 'eve@forsides.com', displayName: 'Eve Dubois', entity: 'FR', equipe: 'Actuariat Paris' },
 ];
 
 const PASSWORD = 'noel2026';

@@ -21,9 +21,11 @@ export const LUNE = { x: 0.87, y: 0.05 };
 /** Les jours dont la validation déclenche un passage. */
 export const PALIERS = [1, 12, 24];
 
-const DELAI_ARRIVEE = 20_000;
-const CADENCE_MIN = 100_000;
-const CADENCE_MAX = 160_000;
+const DELAI_ARRIVEE = 12_000;
+// Un passage toutes les deux minutes se laissait oublier. Le traineau doit se
+// remarquer sans s'imposer : on resserre a une bonne minute, toujours irregulier.
+const CADENCE_MIN = 52_000;
+const CADENCE_MAX = 96_000;
 
 const ecouteurs = new Set<Ecouteur>();
 let minuterie = 0;

@@ -46,11 +46,11 @@ function Case({ valeur, libelle, pulse }: { valeur: number; libelle: string; pul
   return (
     <div className="flex flex-col items-center gap-2">
       <motion.div
-        className="verre flex h-[68px] w-[68px] items-center justify-center rounded-[16px]"
+        className="verre flex h-[80px] w-[74px] items-center justify-center rounded-[18px]"
         animate={pulse && !reduit ? { scale: [1, 1.035, 1] } : { scale: 1 }}
         transition={{ duration: 1, ease: EASE.standard }}
       >
-        <span className="font-display text-[28px] leading-none text-neige tabular-nums">
+        <span className="font-display text-[34px] leading-none text-neige tabular-nums">
           {String(valeur).padStart(2, '0')}
         </span>
       </motion.div>
@@ -84,8 +84,8 @@ export default function CompteARebours({ onOuvert }: { onOuvert?: () => void }) 
       transition={{ delay: 0.5, duration: 0.7, ease: EASE.entree }}
       className="flex flex-col items-center gap-4"
     >
-      <p className="text-[12px] uppercase tracking-[0.3em] text-or/85">Ouverture le 1er décembre</p>
-      <div className="flex items-start gap-2.5">
+      <p className="font-display text-[12.5px] uppercase tracking-[0.32em] text-or-clair/90">Ouverture le 1er décembre</p>
+      <div className="flex items-start gap-2">
         <Case valeur={reste.jours} libelle="jours" pulse={false} />
         <Case valeur={reste.heures} libelle="heures" pulse={false} />
         <Case valeur={reste.minutes} libelle="min" pulse={false} />

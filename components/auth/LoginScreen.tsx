@@ -46,7 +46,7 @@ function Champ({
       <motion.label
         htmlFor={id}
         className="pointer-events-none absolute left-4 origin-left text-neige/55"
-        style={{ top: 18 }}
+        style={{ top: 16 }}
         animate={{
           y: haut ? -12 : 0,
           scale: haut ? 0.76 : 1,
@@ -67,7 +67,7 @@ function Champ({
         autoComplete={autoComplete}
         inputMode={type === 'email' ? 'email' : undefined}
         enterKeyHint={type === 'password' ? 'go' : 'next'}
-        className="h-[58px] w-full rounded-[14px] border border-neige/12 bg-neige/5 px-4 pt-4 text-[16px] text-neige outline-none transition-colors focus:border-or/45"
+        className="h-[54px] w-full rounded-[14px] border border-neige/12 bg-neige/5 px-4 pt-3.5 text-[16px] text-neige outline-none transition-colors focus:border-or/45"
       />
 
       {/* Liseré doré : une échelle horizontale, donc un simple transform. */}
@@ -236,7 +236,7 @@ export default function LoginScreen({ encastre = false }: { encastre?: boolean }
             )}
 
             <motion.div
-              className="verre overflow-hidden rounded-[28px] p-6"
+              className="verre overflow-hidden rounded-[28px] p-5"
               animate={etat === 'erreur' && !reduced ? { x: [0, -9, 8, -6, 4, 0] } : { x: 0 }}
               transition={{ duration: 0.42, ease: EASE.standard }}
             >
