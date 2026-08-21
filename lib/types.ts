@@ -194,6 +194,9 @@ export interface ProgressionPersonnelle {
   participants: number;
   rangEquipe: number | null;
   equipes: number;
+  /** Combien de personnes ont ouvert la porte du jour, tous joueurs confondus.
+   *  Anonyme et sans classement : « vous n'êtes pas seul ce soir », pas un palmarès. */
+  ouvertesAujourdhui: number;
 }
 
 export interface LigneClassement {

@@ -24,6 +24,8 @@ export interface Agregat {
   total: number;
   /** Nombre de portes terminées. */
   portes: number;
+  /** Les jours terminés, triés. */
+  jours: number[];
   /** Jours consécutifs terminés, en cours. */
   serie: number;
   meilleureSerie: number;
@@ -91,6 +93,10 @@ export async function recalculer(uid: string, jourCourant: number): Promise<Agre
     equipe: (profil.get('equipe') as string) ?? (profil.get('entity') as string) ?? 'Forsides',
     total,
     portes: jours.size,
+    // La liste, et pas seulement le compte : c'est elle qui permet de savoir qui a
+    // ouvert **la porte du jour**, sans relire la sous-collection de chacun.
+    // Vingt-quatre nombres au plus, negligeable a cote de ce qu'on economise.
+    jours: [...jours].sort((a, b) => a - b),
     serie,
     meilleureSerie,
     badges,
@@ -115,6 +121,7 @@ export async function lireAgregat(uid: string): Promise<Agregat> {
       equipe: (profil.get('equipe') as string) ?? (profil.get('entity') as string) ?? 'Forsides',
       total: 0,
       portes: 0,
+      jours: [],
       serie: 0,
       meilleureSerie: 0,
       badges: [],

@@ -37,7 +37,24 @@ const FEUTRE =
 const BRAISE = (force: number) =>
   `radial-gradient(125% 78% at 50% 122%, rgba(240,160,60,${force}) 0%, rgba(240,160,60,0) 62%)`;
 
-function faceFermee(status: DayStatus): React.CSSProperties {
+/** L'épaisseur du givre, selon le nombre de jours qui restent.
+ *
+ *  Toutes les portes futures se ressemblaient : un même bloc de glace, du
+ *  lendemain au 24. Or **c'est la proximité qui crée le désir, pas le verrou**.
+ *  Demain doit être presque à portée — on distingue la lueur, elle respire
+ *  largement. Dans deux semaines, il ne reste qu'un point derrière l'opaque.
+ *
+ *  Renvoie 0 (à peine givré) à 1 (opaque). */
+function epaisseurGivre(restant: number): number {
+  if (restant <= 1) return 0.15;
+  if (restant >= 14) return 0.9;
+  // Entre les deux, une montée régulière qui passe par 0,6 à sept jours.
+  return restant <= 7
+    ? 0.15 + ((restant - 1) / 6) * 0.45
+    : 0.6 + ((restant - 7) / 7) * 0.3;
+}
+
+function faceFermee(status: DayStatus, givre = 0.9): React.CSSProperties {
   if (status === 'locked') {
     // Une porte verrouillée est un **mystère**, pas un trou.
     //
@@ -48,10 +65,19 @@ function faceFermee(status: DayStatus): React.CSSProperties {
     //
     // C'est la règle du jeu vidéo : le niveau suivant doit se voir pour donner
     // envie. Un niveau invisible ne se convoite pas.
+    // Le rouge de la porte transparaît sous la glace quand elle est mince : c'est
+    // la même porte que les autres, simplement prise dans le gel. Plus le givre
+    // épaissit, plus le bleu l'emporte.
+    const rouge = 1 - givre;
     return {
-      backgroundImage: `${FEUTRE}, radial-gradient(115% 80% at 50% 100%, rgba(240,160,60,0.22) 0%, transparent 55%), radial-gradient(130% 95% at 32% 4%, rgba(214,232,255,0.42) 0%, rgba(150,182,222,0.16) 42%, transparent 66%), linear-gradient(180deg, #3d5070 0%, #223148 55%, #16203a 100%)`,
-      backgroundBlendMode: 'overlay, screen, screen, normal',
-      backgroundSize: '90px 90px, cover, cover, cover',
+      backgroundImage:
+        `${FEUTRE}, ` +
+        `radial-gradient(115% 80% at 50% 100%, rgba(240,160,60,${(0.14 + rouge * 0.34).toFixed(2)}) 0%, transparent 55%), ` +
+        `radial-gradient(130% 95% at 32% 4%, rgba(214,232,255,${(0.2 + givre * 0.3).toFixed(2)}) 0%, rgba(150,182,222,0.16) 42%, transparent 66%), ` +
+        `linear-gradient(180deg, rgba(61,80,112,${givre.toFixed(2)}) 0%, rgba(34,49,72,${givre.toFixed(2)}) 55%, rgba(22,32,58,${givre.toFixed(2)}) 100%), ` +
+        `linear-gradient(180deg, #9d2a24 0%, #4d1718 100%)`,
+      backgroundBlendMode: 'overlay, screen, screen, normal, normal',
+      backgroundSize: '90px 90px, cover, cover, cover, cover',
     };
   }
 
@@ -126,6 +152,8 @@ export default function Door({ day, status, done, x, y, restant, anciennete, del
   const [eclat, setEclat] = useState(false);
 
   const verrouille = status === 'locked';
+  // Demain est presque a portee, le 24 est opaque : voir epaisseurGivre().
+  const givre = epaisseurGivre(restant);
   const flipped = done || retourneeIci;
 
   const appuyer = () => {
@@ -296,23 +324,34 @@ export default function Door({ day, status, done, x, y, restant, anciennete, del
             className={`absolute inset-0 grid place-items-center overflow-hidden rounded-porte border-2 ${
               verrouille ? 'border-[#9fc4ea]/45' : status === 'today' ? 'border-or/70' : 'border-or/40'
             }`}
-            style={{ ...faceFermee(status), backfaceVisibility: 'hidden' }}
+            style={{ ...faceFermee(status, givre), backfaceVisibility: 'hidden' }}
           >
             {/* La lueur retenue sous la glace : ce qui attend derrière. Très lente,
                 très faible — un scintillement franc trahirait une décoration. */}
             {verrouille && (
               <motion.span
                 aria-hidden
-                className="pointer-events-none absolute h-[70px] w-[70px] rounded-full"
+                className="pointer-events-none absolute rounded-full"
                 style={{
-                  background:
-                    'radial-gradient(circle, rgba(240,180,90,0.34) 0%, rgba(226,52,42,0.14) 45%, transparent 72%)',
+                  // Large et franche pour demain, réduite à un point pour le 24.
+                  width: 78 - givre * 46,
+                  height: 78 - givre * 46,
+                  background: `radial-gradient(circle, rgba(240,180,90,${(0.62 - givre * 0.34).toFixed(2)}) 0%, rgba(226,52,42,${(0.3 - givre * 0.18).toFixed(2)}) 45%, transparent 72%)`,
                 }}
-                animate={reduced ? { opacity: 0.5 } : { opacity: [0.3, 0.62, 0.3], scale: [0.9, 1.06, 0.9] }}
+                animate={
+                  reduced
+                    ? { opacity: 0.5 }
+                    : {
+                        // Respiration ample quand c'est proche, imperceptible quand
+                        // c'est loin : ce qui approche s'agite, ce qui est loin dort.
+                        opacity: [0.34, 0.34 + (1 - givre) * 0.55, 0.34],
+                        scale: [0.92, 1 + (1 - givre) * 0.16, 0.92],
+                      }
+                }
                 transition={
                   reduced
                     ? { duration: 0.3 }
-                    : { duration: 5.5 + (day % 4) * 0.9, repeat: Infinity, ease: 'easeInOut' }
+                    : { duration: 2.6 + givre * 4 + (day % 4) * 0.4, repeat: Infinity, ease: 'easeInOut' }
                 }
               />
             )}

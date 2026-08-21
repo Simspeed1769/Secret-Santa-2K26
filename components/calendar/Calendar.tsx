@@ -7,6 +7,7 @@ import DoorSheet from '@/components/calendar/DoorSheet';
 import Guirlande from '@/components/calendar/Guirlande';
 import Ruban from '@/components/calendar/Ruban';
 import Motifs from '@/components/calendar/Motifs';
+import Chalet from '@/components/calendar/Chalet';
 import LogoBonnet from '@/components/accueil/LogoBonnet';
 import ChoixDuJour from '@/components/admin/ChoixDuJour';
 import { computeTrail, litPath } from '@/components/calendar/trail';
@@ -19,9 +20,11 @@ import { useAudio } from '@/lib/audio/AudioProvider';
 import { apiFetch } from '@/lib/firebase/client';
 import { finaleDejaVu, lancerFinale, terminerFinale } from '@/lib/finale';
 import { poserLumieres } from '@/lib/lumiere';
+import { palierFranchi, type Seuil } from '@/lib/paliers';
+import Palier from '@/components/calendar/Palier';
 import { EASE, SPRING } from '@/lib/motion';
 import { ancrerJourCourant, passageSiPalier } from '@/lib/sleigh';
-import type { CalendarState, DayContent } from '@/lib/types';
+import type { CalendarState, DayContent, ProgressionPersonnelle } from '@/lib/types';
 
 /** L'écran principal : un sentier de 24 portes reliées par une guirlande.
  *
@@ -63,10 +66,15 @@ export default function Calendar() {
   const [finaleActif, setFinaleActif] = useState(false);
   // Message de panne : affiche a la place du sentier vide quand l'etat manque.
   const [panne, setPanne] = useState<string | null>(null);
+  const [palier, setPalier] = useState<Seuil | null>(null);
+  // La serie et le pouls collectif : personnels et anonymes, jamais un classement.
+  const [pouls, setPouls] = useState<ProgressionPersonnelle | null>(null);
 
   const conteneur = useRef<HTMLDivElement>(null);
   const centreFait = useRef(false);
   const arretFinale = useRef<(() => void) | null>(null);
+  // Passe a vrai a la fermeture d'un contenu : le palier se joue au rafraichissement.
+  const demandePalier = useRef(false);
 
   // Deux amplitudes différentes : c'est leur écart qui fait la profondeur.
   const parallaxeGuirlande = useParallaxe(9, 5);
@@ -99,6 +107,16 @@ export default function Calendar() {
 
       setPanne(null);
       setState((await res.json()) as CalendarState);
+
+      // Deuxieme requete, volontairement separee : elle peut echouer sans
+      // empecher le calendrier de s'afficher. Une serie manquante n'est pas une
+      // panne, c'est une ligne en moins.
+      try {
+        const prog = await apiFetch('/api/progression');
+        if (prog.ok) setPouls((await prog.json()) as ProgressionPersonnelle);
+      } catch {
+        /* le calendrier se passe tres bien de ce chiffre */
+      }
     } catch {
       // Hors ligne : on garde l'état précédent s'il y en a un, sinon on le dit.
       setPanne((p) => p ?? 'Connexion au serveur impossible. Vérifiez votre réseau.');
@@ -121,6 +139,23 @@ export default function Calendar() {
   useEffect(() => {
     poserLumieres(terminees.size);
   }, [terminees]);
+
+  /** Le palier se joue quand la progression rafraîchie confirme le franchissement.
+   *
+   *  On attend ce moment précis parce que le décor doit avoir déjà changé quand le
+   *  texte apparaît : célébrer une aurore avant qu'elle ne soit là ne célèbre rien. */
+  useEffect(() => {
+    if (!demandePalier.current || terminees.size === 0) return;
+    demandePalier.current = false;
+    const franchi = palierFranchi(terminees.size);
+    if (!franchi) return;
+    // Une seconde de retard : la feuille de contenu doit avoir fini de se replier.
+    const id = window.setTimeout(() => {
+      setPalier(franchi);
+      play('reveal');
+    }, 900);
+    return () => window.clearTimeout(id);
+  }, [terminees, play]);
 
   /* ------------------------------------------------------------- minuit ---- */
 
@@ -231,9 +266,20 @@ export default function Calendar() {
     [charger],
   );
 
+  /** Fermer le contenu — et c'est ici, et nulle part ailleurs, que se joue un
+   *  palier.
+   *
+   *  Pas à l'ouverture de la porte : la célébration récompense ce qu'on vient de
+   *  faire, pas ce qu'on s'apprête à faire. Et pas pendant le contenu : on ne
+   *  coupe pas un jeu pour féliciter quelqu'un. */
   const fermer = useCallback(() => {
     setJourOuvert(null);
     setContenu(null);
+
+    // `terminees` n'est pas encore à jour ici : la progression vient d'être
+    // écrite côté serveur et `charger()` est en vol. On compte donc sur le
+    // rafraîchissement, déclenché juste après, via l'effet ci-dessous.
+    demandePalier.current = true;
   }, []);
 
   const terminer = useCallback(
@@ -268,6 +314,7 @@ export default function Calendar() {
   /* --------------------------------------------------------------- rendu ---- */
 
   const lumieres = terminees.size;
+  const serie = pouls?.serie ?? 0;
   const prenom = user?.displayName?.split(' ')[0] ?? '';
 
   return (
@@ -314,8 +361,30 @@ export default function Calendar() {
             <h1 className="font-display text-[30px] leading-tight text-neige">
               {prenom ? `Bonsoir, ${prenom}` : 'Bonsoir'}
             </h1>
-            <p className="mt-1.5 text-[13.5px] text-neige/72">
-              {lumieres} lumière{lumieres > 1 ? "s" : ""} sur 24 ·{' '}
+            {/* Permanent et **personnel** : les lumières et la série, rien d'autre.
+                Le classement n'est pas ici, et c'est une décision, pas un oubli —
+                des clients externes lisent ces écrans, et une compétition affichée
+                en permanence ferait basculer le calendrier en tournoi. Il reste à
+                un geste, dans la feuille de parcours. */}
+            <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13.5px] text-neige/72">
+              <span>
+                <span className="font-semibold text-or-clair tabular-nums">{lumieres}</span> lumière
+                {lumieres > 1 ? 's' : ''} sur 24
+              </span>
+              {serie > 0 && (
+                <>
+                  <span aria-hidden className="text-neige/35">
+                    ·
+                  </span>
+                  <span>
+                    série de{' '}
+                    <span className="font-semibold text-or-clair tabular-nums">{serie}</span>
+                  </span>
+                </>
+              )}
+              <span aria-hidden className="text-neige/35">
+                ·
+              </span>
               <button
                 type="button"
                 onClick={() => void logout()}
@@ -362,8 +431,39 @@ export default function Calendar() {
         >
           {/* Le ruban puis les motifs, sous la guirlande et sous les portes :
               c'est du décor, il ne doit jamais passer devant une cible. */}
-          {trail && <Ruban path={trail.path} largeur={largeur} hauteur={trail.height} />}
+          {trail && <Ruban path={trail.pathRuban} largeur={largeur} hauteur={trail.height} />}
           {trail && <Motifs positions={trail.positions} largeur={largeur} />}
+
+          {/* Le chalet, au bout. Il est la des le premier soir, sombre : on peut
+              descendre le regarder de loin le 1er decembre, et c'est ce qui
+              donne une direction au sentier. */}
+          {trail && (
+            <Chalet
+              largeur={largeur}
+              y={trail.yChalet}
+            />
+          )}
+
+          {/* Le pouls du cabinet, au pied du sentier.
+              Anonyme, sans nom et sans rang : il dit « vous n'êtes pas seul ce
+              soir », ce qui est une raison de revenir, alors qu'un classement
+              permanent serait une raison de se comparer. */}
+          {trail && (pouls?.ouvertesAujourdhui ?? 0) > 0 && (
+            <motion.p
+              initial={{ opacity: 0 }}
+              whileInView={{ opacity: 1 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.8, ease: EASE.entree }}
+              className="absolute inset-x-0 text-center text-[12.5px] text-neige/55"
+              style={{ top: trail.height - 46 }}
+            >
+              <span className="font-semibold text-or-clair/85 tabular-nums">
+                {pouls?.ouvertesAujourdhui}
+              </span>{' '}
+              porte{(pouls?.ouvertesAujourdhui ?? 0) > 1 ? 's' : ''} ouverte
+              {(pouls?.ouvertesAujourdhui ?? 0) > 1 ? 's' : ''} aujourd&apos;hui chez Forsides
+            </motion.p>
+          )}
 
           {trail && (
             <motion.div className="absolute inset-0" style={parallaxeGuirlande}>
@@ -471,6 +571,10 @@ export default function Calendar() {
 
       <AnimatePresence>
         {parcoursOuvert && <ProgressionSheet key="parcours" onClose={() => setParcours(false)} />}
+
+        {palier && (
+          <Palier key={palier.cle} seuil={palier} onFini={() => setPalier(null)} />
+        )}
       </AnimatePresence>
 
       <AnimatePresence>

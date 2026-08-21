@@ -48,6 +48,14 @@ export async function GET(request: Request): Promise<Response> {
     .sort((a, b) => b.moyenne - a.moyenne);
   const indexEquipe = equipes.findIndex((e) => e.equipe === moi.equipe);
 
+  // Le pouls collectif : combien de portes le cabinet a ouvertes aujourd'hui.
+  // Anonyme et sans classement — c'est un chiffre qui dit « vous n'etes pas
+  // seul ce soir », pas un palmares. Il se lit sur les agregats deja en main :
+  // aucune lecture supplementaire.
+  const aujourdhui = tous.docs.filter((d) =>
+    ((d.get('jours') as number[] | undefined) ?? []).includes(clock.currentDay),
+  ).length;
+
   const body: ProgressionPersonnelle = {
     total: moi.total,
     portes: moi.portes,
@@ -59,6 +67,7 @@ export async function GET(request: Request): Promise<Response> {
     participants: lignes.length,
     rangEquipe: indexEquipe >= 0 ? indexEquipe + 1 : null,
     equipes: equipes.length,
+    ouvertesAujourdhui: aujourdhui,
   };
 
   return Response.json(body, { headers: { 'Cache-Control': 'no-store' } });

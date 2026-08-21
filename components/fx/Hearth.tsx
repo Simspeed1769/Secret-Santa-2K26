@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import { useMouvementReduit } from '@/lib/mouvement';
 import { abonnerLumieres, intensite } from '@/lib/lumiere';
+import { palierAtteint } from '@/lib/paliers';
 import { abonnerFinale, type PhaseFinale } from '@/lib/finale';
 
 /** Le foyer — la source de chaleur de toute la scène.
@@ -27,7 +28,11 @@ export default function Hearth() {
 
   // De 0.42 à 1 selon la progression : le foyer ne part jamais de rien — au premier
   // soir, il est la seule source — mais il a de la marge pour monter.
-  const force = 0.42 + intensite(lumieres) * 0.58;
+  //
+  // Au dix-huitième jour il redouble : c'est le palier du chalet, et le décor doit
+  // franchir une marche visible au lieu de progresser d'un vingt-quatrième. Le
+  // plafond monte donc à 1,35, ce que le composant sait absorber.
+  const force = (0.42 + intensite(lumieres) * 0.58) * (palierAtteint('chalet', lumieres) ? 1.35 : 1);
   const embrase = phase === 'posee' || phase === 'message';
   const echelle = embrase ? 1.5 : 1;
 

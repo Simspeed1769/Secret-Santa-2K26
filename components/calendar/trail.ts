@@ -18,13 +18,23 @@ export interface Trail {
   positions: DoorPosition[];
   /** Chemin de la guirlande complète. */
   path: string;
+  /** Le ruban seul : le chemin, prolongé jusqu'à la porte du chalet.
+   *
+   *  La guirlande, elle, s'arrête au 24 — elle compte les jours, et il n'y a pas
+   *  de vingt-cinquième. Le ruban continue parce qu'un chemin qui s'arrête à dix
+   *  centimètres de la maison n'est pas un chemin. */
+  pathRuban: string;
+  /** Ordonnée du haut du chalet, en pixels. */
+  yChalet: number;
   /** Hauteur totale du conteneur, en pixels. */
   height: number;
 }
 
 const PAS = 148;
 const HAUT = 196;
-const BAS = 190;
+// De la place au bout du sentier pour le chalet : c'est la destination, elle ne
+// doit pas etre coincee contre le bord de la page.
+const BAS = 330;
 const RAYON_PORTE = 40;
 const MARGE = 10;
 
@@ -97,9 +107,25 @@ export function computeTrail(width: number, count = 24): Trail {
     });
   }
 
+  const derniere = positions[positions.length - 1];
+  const yChalet = derniere.y + 96;
+
+  // Le ruban va jusqu'à la porte du chalet. Deux points de plus que la guirlande :
+  // un point d'approche qui ramène doucement au centre, puis le seuil lui-même.
+  // Sans le point d'approche, la spline arriverait de biais et le chemin
+  // donnerait l'impression de rater la maison.
+  const largeurChalet = Math.min(190, width * 0.46);
+  const seuil: DoorPosition[] = [
+    ...positions,
+    { day: count + 1, x: width / 2 + (derniere.x - width / 2) * 0.35, y: derniere.y + 62 },
+    { day: count + 2, x: width / 2, y: yChalet + largeurChalet * 0.55 },
+  ];
+
   return {
     positions,
     path: spline(positions),
+    pathRuban: spline(seuil),
+    yChalet,
     height: HAUT + (count - 1) * PAS + BAS,
   };
 }

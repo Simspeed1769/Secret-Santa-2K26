@@ -93,7 +93,10 @@ export default function Aurore() {
 
       // Sous six lumières, l'aurore n'existe pas encore. Elle apparaît quand la
       // progression commence à peser, et pas avant.
-      const eveil = Math.max(0, (intensite(lumieres) - 0.32) / 0.68);
+      // Le seuil de l'aurore est un palier celebre : 12 portes, la moitie du chemin.
+      // intensite(12) vaut 0,614 — on part de la pour que la celebration coincide
+      // exactement avec son apparition.
+      const eveil = Math.max(0, (intensite(lumieres) - 0.614) / 0.386);
       if (eveil <= 0.01) return;
 
       temps += dt / 1000;
