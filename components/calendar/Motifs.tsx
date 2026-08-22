@@ -8,6 +8,7 @@ import { onFrame } from '@/lib/raf';
 import { useEffect } from 'react';
 import { useMotionValue } from 'motion/react';
 import { vent } from '@/lib/vent';
+import { defilement } from '@/lib/defilement';
 import type { DoorPosition } from '@/components/calendar/trail';
 
 /** Les motifs du sentier.
@@ -69,6 +70,10 @@ interface Place {
   /** Décalage de phase du flottement : sans lui, tout le décor respire à l'unisson. */
   phase: number;
   opacite: number;
+  /** Facteur de parallaxe au defilement. 0 = colle a la page, 1 = derive fort. */
+  profondeur: number;
+  /** Ordonnee du centre du motif dans la page, pour mesurer l'ecart au regard. */
+  centreY: number;
 }
 
 /** Demi-largeur d'une porte, en pixels — miroir de `RAYON_PORTE` dans trail.ts.
@@ -130,6 +135,11 @@ function placer(positions: DoorPosition[], largeur: number): Place[] {
       taille,
       phase: random() * Math.PI * 2,
       opacite: 0.72 + random() * 0.24,
+      // Chaque motif a sa profondeur. C'est **l'ecart** entre elles qui fait le
+      // relief, pas l'amplitude : trois plans qui derivent a la meme vitesse
+      // restent un seul plan.
+      profondeur: 0.04 + random() * 0.14,
+      centreY: yMotif + taille / 2,
     });
   }
 
@@ -145,7 +155,14 @@ function Motif({ place, reduit }: { place: Place; reduit: boolean }) {
     let temps = 0;
     return onFrame((dt) => {
       temps += dt / 1000;
-      y.set(Math.sin(temps * 0.55 + place.phase) * 4.5);
+      // Flottement propre + derive au defilement. Le motif remonte moins vite que
+      // la page : il a l'air d'etre plus loin, alors qu'il est dans le meme plan.
+      const flottement = Math.sin(temps * 0.55 + place.phase) * 4.5;
+      // Derive **relative au centre de l'ecran**, pas a la position absolue de la
+      // page : sinon l'offset croit avec le defilement et finit par envoyer les
+      // motifs du haut a des centaines de pixels de leur place.
+      const ecart = defilement.y + window.innerHeight / 2 - place.centreY;
+      y.set(flottement + ecart * place.profondeur);
       rotation.set(Math.sin(temps * 0.4 + place.phase) * 2.2 + vent.force * 3);
     });
   }, [place.phase, reduit, rotation, y]);

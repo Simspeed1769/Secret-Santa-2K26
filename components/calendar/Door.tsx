@@ -121,6 +121,8 @@ interface Props {
   anciennete: number;
   /** Retard d'apparition, pour que le sentier se dessine de haut en bas. */
   delai: number;
+  /** Vrai pendant l'aller-retour reseau qui suit le tap. */
+  chargement?: boolean;
   /** La porte transmet son rectangle : c'est lui qui devient la carte de contenu. */
   onOpen: (day: number, origine: DOMRect | null, revisite: boolean) => void;
 }
@@ -139,7 +141,7 @@ function Anneau({ className = '', width = 3.4 }: { className?: string; width?: n
   );
 }
 
-export default function Door({ day, status, done, x, y, restant, anciennete, delai, onOpen }: Props) {
+export default function Door({ day, status, done, x, y, restant, anciennete, delai, chargement = false, onOpen }: Props) {
   const reduced = useReducedMotion() ?? false;
   const { play } = useAudio();
   const ref = useRef<HTMLButtonElement>(null);
@@ -154,6 +156,14 @@ export default function Door({ day, status, done, x, y, restant, anciennete, del
   const verrouille = status === 'locked';
   // Demain est presque a portee, le 24 est opaque : voir epaisseurGivre().
   const givre = epaisseurGivre(restant);
+
+  // L'axe optique du chiffre, selon l'etat. Fraunces va de 9 a 144 : on n'utilise
+  // que le haut de la plage, la ou l'ecart se lit sans deformer la lettre.
+  //   verrouille  gravure fine, distante — le chiffre appartient encore au gel
+  //   aujourd'hui taille d'affiche, franche — c'est lui qu'on vient chercher
+  //   a ouvrir    entre les deux
+  //   termine     retour au calme
+  const opsz = verrouille ? 22 : status === 'today' ? 120 : done ? 46 : 72;
   const flipped = done || retourneeIci;
 
   const appuyer = () => {
@@ -266,6 +276,24 @@ export default function Door({ day, status, done, x, y, restant, anciennete, del
         </>
       )}
 
+      {/* La lumière retenue pendant le chargement.
+          Elle se resserre au lieu de tourner : un anneau qui tourne dit « le
+          systeme travaille », une porte qui retient sa lumiere dit « ca vient ».
+          Elle ne coute qu'une couche mise a l'echelle. */}
+      {chargement && !reduced && (
+        <motion.span
+          aria-hidden
+          className="pointer-events-none absolute left-1/2 top-1/2 h-[86px] w-[86px] -translate-x-1/2 -translate-y-1/2 rounded-full"
+          style={{
+            background:
+              'radial-gradient(circle, rgba(255,226,150,0.5) 0%, rgba(240,160,60,0.2) 48%, transparent 74%)',
+          }}
+          initial={{ opacity: 0, scale: 1.25 }}
+          animate={{ opacity: [0.35, 0.8, 0.35], scale: [1.15, 0.86, 1.15] }}
+          transition={{ duration: 1.05, repeat: Infinity, ease: 'easeInOut' }}
+        />
+      )}
+
       {/* L'éclat d'ouverture : deux anneaux de lumière qui partent de la porte,
           décalés de 90 ms. Un seul anneau se lit comme un halo ; deux se lisent
           comme une détonation. Ce sont des couches mises à l'échelle — jamais un
@@ -306,7 +334,28 @@ export default function Door({ day, status, done, x, y, restant, anciennete, del
         aria-label={libelle}
         aria-disabled={verrouille}
         whileTap={{ scale: 0.94 }}
-        animate={refus && !reduced ? { x: [0, -5, 4, -3, 0] } : { x: 0 }}
+        // L'attente entre le tap et le contenu.
+        //
+        // Elle ne montrait rien : la porte restait en place pendant l'aller-retour
+        // reseau, et un ecran fige se lit comme un bug. Elle s'enfonce donc
+        // legerement et **retient sa lumiere** — le halo se resserre au lieu de
+        // tourner. Un anneau qui tourne dit « le systeme travaille » ; une porte
+        // qui retient sa lumiere dit « ca vient ».
+        {...(reduced
+          ? {}
+          : {
+              // Elle grandit en entrant dans le cadre. Trois pour cent, une fois :
+              // assez pour que le sentier ait l'air de se composer sous le pouce,
+              // trop peu pour qu'on puisse le nommer.
+              initial: { scale: 0.9, opacity: 0 },
+              whileInView: { scale: 1, opacity: 1 },
+              viewport: { once: true, amount: 0.35, margin: '-8% 0px' },
+            })}
+        animate={
+          refus && !reduced
+            ? { x: [0, -5, 4, -3, 0], scale: 1 }
+            : { x: 0, scale: chargement && !reduced ? 0.955 : 1 }
+        }
         transition={refus ? { duration: 0.36, ease: EASE.standard } : SPRING.micro}
         className="relative h-full w-full rounded-porte"
         style={{ perspective: 900 }}
@@ -359,13 +408,26 @@ export default function Door({ day, status, done, x, y, restant, anciennete, del
             <Anneau
               className={`absolute h-[64px] w-[64px] ${verrouille ? 'text-[#cfe4fb]/45' : 'text-or/60'}`}
             />
-            <span
+            {/* L'axe optique du chiffre.
+                Fraunces porte un axe `opsz` — les fontes optiques épaississent
+                les pleins et resserrent les contreformes quand on descend vers
+                les petits corps. On s'en sert comme d'un signal d'état : une
+                porte gelée reste en gravure fine et distante, la porte du jour
+                passe en taille d'affiche, franche et proche.
+                Personne ne saura le nommer ; tout le monde sentira que le chiffre
+                d'aujourd'hui a plus de présence que celui de la semaine
+                prochaine. Une transition, pas une boucle : la règle 4 vise les
+                animations par frame, pas un changement d'état. */}
+            <motion.span
               className={`relative font-display text-[26px] leading-none ${
                 verrouille ? 'text-[#eaf4ff]/90' : 'text-neige'
               }`}
+              initial={false}
+              animate={{ fontVariationSettings: `"opsz" ${opsz}` }}
+              transition={reduced ? { duration: 0 } : { duration: 0.55, ease: EASE.entree }}
             >
               {day}
-            </span>
+            </motion.span>
 
             {/* Le givre déposé sur l'arête haute : c'est lui qui dit « gelé »
                 d'un seul regard, avant même qu'on ait lu le chiffre. */}

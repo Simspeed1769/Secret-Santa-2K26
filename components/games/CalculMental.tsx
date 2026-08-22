@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { burst } from '@/components/fx/GoldBurst';
 import { play } from '@/lib/audio/engine';
 import { haptic } from '@/lib/haptics';
+import { evenementDuCoup, retour, VISUELS, type Evenement } from '@/lib/games/grammaire';
 import { EASE, SPRING } from '@/lib/motion';
 import type { GameProps } from '@/lib/games/types';
 
@@ -118,7 +119,7 @@ export default function CalculMental({
   const [meilleureSerie, setMeilleure] = useState(0);
   const [justes, setJustes] = useState(0);
   const [tentatives, setTentatives] = useState(0);
-  const [flash, setFlash] = useState<'juste' | 'faux' | null>(null);
+  const [flash, setFlash] = useState<Evenement | null>(null);
   const [scoreAffiche, setScoreAffiche] = useState(0);
 
   const zone = useRef<HTMLDivElement>(null);
@@ -187,15 +188,16 @@ export default function CalculMental({
         setMeilleure((m) => Math.max(m, serieSuivante));
         setJustes((j) => j + 1);
         setPoints((p) => p + Math.round(10 * multiplicateur(serieSuivante)));
-        setFlash('juste');
-        play('correct');
-        haptic('success');
+        // La grammaire partagee decide du signal : ce jeu ne choisit ni son son
+        // ni sa vibration. Voir lib/games/grammaire.ts.
+        const ev = evenementDuCoup(true, serieSuivante, serie);
+        setFlash(ev);
+        retour(ev);
       } else {
+        const ev = evenementDuCoup(false, 0, serie);
         setSerie(0);
-        setFlash('faux');
-        play('wrong');
-        // Sans le son, l'haptique doit porter le message à elle seule.
-        haptic(muted ? 'open' : 'error');
+        setFlash(ev);
+        retour(ev);
       }
 
       setSaisie('');

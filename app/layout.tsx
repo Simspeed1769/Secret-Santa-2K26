@@ -8,10 +8,17 @@ import GoldBurst from '@/components/fx/GoldBurst';
 import MuteButton from '@/components/ui/MuteButton';
 import ServiceWorker from '@/components/ui/ServiceWorker';
 
+/** Fraunces est une variable : on demande explicitement son axe optique.
+ *
+ *  Sans `axes: ['opsz']`, next/font ne sert que l'instance par défaut et
+ *  `font-variation-settings: 'opsz' …` reste sans effet — la police n'a
+ *  simplement pas l'axe à faire varier. C'est le genre de réglage qu'on croit
+ *  avoir fait parce que le CSS est écrit. */
 const display = Fraunces({
   subsets: ['latin'],
   variable: '--police-display',
   display: 'swap',
+  axes: ['opsz'],
 });
 
 const ui = Manrope({

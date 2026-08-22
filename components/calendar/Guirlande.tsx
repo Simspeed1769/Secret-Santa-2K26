@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect } from 'react';
-import { motion, useMotionValue } from 'motion/react';
+import { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion, useMotionValue } from 'motion/react';
 import { onFrame } from '@/lib/raf';
 import { vent } from '@/lib/vent';
 import type { DoorPosition } from '@/components/calendar/trail';
@@ -45,12 +45,19 @@ function Ampoule({
   pos,
   allumee,
   reduced,
+  onde,
 }: {
   pos: DoorPosition;
   allumee: boolean;
   reduced: boolean;
+  /** Numéro de l'onde en cours, ou `null`. Change à chaque nouvelle lumière. */
+  onde: number | null;
 }) {
   const rotation = useBalancement(pos.day, reduced);
+  // L'onde part de l'ampoule qui vient de s'allumer et se propage aux voisines :
+  // le retard croît avec la distance. C'est ce décalage qui fait qu'on lit une
+  // vague plutôt qu'un clignotement d'ensemble.
+  const retard = onde !== null ? Math.abs(pos.day - onde) * 0.055 : 0;
 
   return (
     <motion.div
@@ -88,6 +95,28 @@ function Ampoule({
         }
       />
 
+      {/* L'onde. Elle traverse la guirlande quand une lumière vient de s'allumer :
+          chaque ampoule allumée reprend brièvement de l'éclat, avec un retard
+          proportionnel à sa distance. Rien ne s'allume ici, tout se rappelle. */}
+      <AnimatePresence>
+        {onde !== null && allumee && !reduced && (
+          <motion.div
+            key={`onde-${onde}`}
+            aria-hidden
+            className="absolute left-1/2 top-1/2 h-[120px] w-[120px] -translate-x-1/2 -translate-y-1/2 rounded-full"
+            style={{
+              background:
+                'radial-gradient(circle, rgba(255,236,190,0.7) 0%, rgba(240,175,90,0.24) 42%, transparent 72%)',
+              mixBlendMode: 'screen',
+            }}
+            initial={{ opacity: 0, scale: 0.6 }}
+            animate={{ opacity: [0, 0.9, 0], scale: [0.6, 1.35, 1.5] }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.7, delay: retard, ease: EASE.sortie }}
+          />
+        )}
+      </AnimatePresence>
+
       {/* Le filament. */}
       <motion.div
         className="relative h-[9px] w-[9px] rounded-full"
@@ -121,6 +150,23 @@ export default function Guirlande({
   hauteur: number;
   reduced: boolean;
 }) {
+  // L'onde : declenchee par la lumiere qui vient de s'allumer, pas par le compte.
+  // On garde le **numero du jour** allume, parce que c'est de la qu'elle part.
+  const [onde, setOnde] = useState<number | null>(null);
+  const precedentes = useRef<Set<number> | null>(null);
+
+  useEffect(() => {
+    const avant = precedentes.current;
+    precedentes.current = new Set(allumees);
+    // Premier rendu : on ne celebre pas ce qui etait deja la.
+    if (!avant) return;
+    const nouvelle = [...allumees].find((j) => !avant.has(j));
+    if (nouvelle === undefined) return;
+    setOnde(nouvelle);
+    const id = window.setTimeout(() => setOnde(null), 2400);
+    return () => window.clearTimeout(id);
+  }, [allumees]);
+
   return (
     <>
       <svg
@@ -168,7 +214,7 @@ export default function Guirlande({
       {/* Les ampoules. Hors du SVG : elles ont besoin d'un mélange que le SVG
           ne sait pas faire proprement, et d'un balancement propre à chacune. */}
       {positions.map((pos) => (
-        <Ampoule key={pos.day} pos={pos} allumee={allumees.has(pos.day)} reduced={reduced} />
+        <Ampoule key={pos.day} pos={pos} allumee={allumees.has(pos.day)} reduced={reduced} onde={onde} />
       ))}
     </>
   );

@@ -20,8 +20,10 @@ import { useAudio } from '@/lib/audio/AudioProvider';
 import { apiFetch } from '@/lib/firebase/client';
 import { finaleDejaVu, lancerFinale, terminerFinale } from '@/lib/finale';
 import { poserLumieres } from '@/lib/lumiere';
+import { ecouterSecousse, ecouterSecousseMolette } from '@/lib/secousse';
 import { palierFranchi, type Seuil } from '@/lib/paliers';
 import Palier from '@/components/calendar/Palier';
+import Compteur from '@/components/calendar/Compteur';
 import { EASE, SPRING } from '@/lib/motion';
 import { ancrerJourCourant, passageSiPalier } from '@/lib/sleigh';
 import type { CalendarState, DayContent, ProgressionPersonnelle } from '@/lib/types';
@@ -156,6 +158,17 @@ export default function Calendar() {
     }, 900);
     return () => window.clearTimeout(id);
   }, [terminees, play]);
+
+  // Tirer vers le bas en haut du sentier secoue la neige. Rien n'est recharge :
+  // promettre un rafraichissement qu'on ne fait pas serait pire que de ne rien faire.
+  useEffect(() => {
+    const a = ecouterSecousse(reduced);
+    const b = ecouterSecousseMolette(reduced);
+    return () => {
+      a();
+      b();
+    };
+  }, [reduced]);
 
   /* ------------------------------------------------------------- minuit ---- */
 
@@ -367,10 +380,7 @@ export default function Calendar() {
                 en permanence ferait basculer le calendrier en tournoi. Il reste à
                 un geste, dans la feuille de parcours. */}
             <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13.5px] text-neige/72">
-              <span>
-                <span className="font-semibold text-or-clair tabular-nums">{lumieres}</span> lumière
-                {lumieres > 1 ? 's' : ''} sur 24
-              </span>
+              <Compteur valeur={lumieres} />
               {serie > 0 && (
                 <>
                   <span aria-hidden className="text-neige/35">
@@ -524,6 +534,7 @@ export default function Calendar() {
                     x={pos.x}
                     y={pos.y}
                     restant={Math.max(0, pos.day - state.currentDay)}
+                    chargement={jourOuvert === pos.day && !contenu && !erreur}
                     anciennete={Math.max(0, state.currentDay - pos.day)}
                     delai={Math.min(pos.day * 0.022, 0.55)}
                     onOpen={ouvrir}

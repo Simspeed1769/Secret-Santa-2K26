@@ -1,5 +1,11 @@
 'use client';
 
+import { useEffect } from 'react';
+import { motion, useMotionValue } from 'motion/react';
+import { onFrame } from '@/lib/raf';
+import { vent } from '@/lib/vent';
+import { useMouvementReduit } from '@/lib/mouvement';
+
 /** Le ruban du sentier.
  *
  *  L'édition précédente peignait un large ruban blanc qui serpentait du 1er au 24 :
@@ -23,14 +29,37 @@ export default function Ruban({
   largeur: number;
   hauteur: number;
 }) {
+  const reduit = useMouvementReduit();
+  const derive = useMotionValue(0);
+  const gauchissement = useMotionValue(0);
+
+  // Le ruban respire.
+  //
+  // On ne redessine pas son trace : recalculer le `d` a chaque frame serait un
+  // travail de mise en page par image, et la regle 4 l'interdit pour de bonnes
+  // raisons. On le fait donc **ondul r par transformation** — une derive
+  // horizontale de quelques pixels et un tres leger gauchissement, tous deux
+  // accroches au vent partage. C'est assez pour que la neige ait l'air posee sur
+  // quelque chose de vivant, et cela ne coute rien.
+  useEffect(() => {
+    if (reduit) return;
+    let temps = 0;
+    return onFrame((dt) => {
+      temps += dt / 1000;
+      derive.set(Math.sin(temps * 0.22) * 3.5 + vent.force * 5);
+      gauchissement.set(Math.sin(temps * 0.17 + 1.2) * 0.32);
+    });
+  }, [derive, gauchissement, reduit]);
+
   if (!path) return null;
 
   return (
-    <svg
+    <motion.svg
       className="pointer-events-none absolute inset-0 h-full w-full"
       width={largeur}
       height={hauteur}
       aria-hidden
+      style={reduit ? undefined : { x: derive, skewX: gauchissement }}
     >
       <defs>
         {/* Le ruban tiédit en descendant, comme tout le reste de la scène : neige
@@ -75,6 +104,6 @@ export default function Ruban({
         strokeLinejoin="round"
         transform="translate(0, -13)"
       />
-    </svg>
+    </motion.svg>
   );
 }

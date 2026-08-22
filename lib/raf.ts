@@ -7,6 +7,7 @@
 
 import { lisserInclinaison } from '@/lib/inclinaison';
 import { avancerOndes, souffler } from '@/lib/vent';
+import { lireDefilement } from '@/lib/defilement';
 
 export type FrameHandler = (dtMs: number, nowMs: number) => void;
 
@@ -51,6 +52,10 @@ function loop(now: number): void {
   // un lieu plutôt qu'une pile de calques.
   souffler(dt);
   avancerOndes(dt);
+  // Le defilement : lu une fois par frame, jamais par un ecouteur scroll par
+  // composant. Le navigateur emet bien plus d'evenements scroll qu'il n'affiche de
+  // frames, et vingt-deux motifs abonnes couteraient vingt-deux rappels chacun.
+  lireDefilement();
 
   for (const handler of handlers) handler(dt, now);
 
