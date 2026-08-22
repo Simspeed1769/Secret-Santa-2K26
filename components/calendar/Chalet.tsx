@@ -9,12 +9,15 @@ import { abonnerLumieres, intensite } from '@/lib/lumiere';
 import { useMouvementReduit } from '@/lib/mouvement';
 import { EASE } from '@/lib/motion';
 
-/** Le chalet, au bout du sentier.
+/** Le chalet — le terminus du sentier.
  *
- *  Le calendrier n'avait pas de but : on descendait vingt-quatre portes et on
- *  s'arrêtait au bas de la page, ce qui n'est pas une destination. Le chalet en
- *  est une. Il est là **dès le premier soir**, plongé dans la nuit, et l'on peut
- *  descendre le regarder de loin le 1er décembre.
+ *  Le calendrier n'avait pas de but : vingt-quatre portes, puis le bas de la
+ *  page. Ce n'est pas une destination. Le chemin **monte** desormais vers cette
+ *  maison, posee tout en haut du parcours : des le premier soir on leve les yeux
+ *  et on voit ou l'on va, avec une seule fenetre allumee dans le noir.
+ *
+ *  **Sa porte est la case 24.** Pas une dalle posee a cote : le chiffre et
+ *  l'anneau d'or se posent sur le bois de la maison, et l'ouvrir, c'est entrer.
  *
  *  Ses six ouvertures s'allument avec les portes terminées, une toutes les quatre.
  *  L'ordre raconte quelque chose : le rez-de-chaussée d'abord, puis la porte —
@@ -38,12 +41,22 @@ const OUVERTURES = [
   { x: 45, y: 12, w: 8, h: 7, nom: 'la lucarne' },
 ] as const;
 
-/** Une ouverture toutes les quatre portes terminées. */
+/** Une ouverture toutes les quatre portes terminées.
+ *
+ *  **La première est allumée dès le premier soir**, faiblement. Une maison
+ *  entièrement noire au bout du chemin n'est pas une destination, c'est une
+ *  ruine : il faut que quelqu'un soit déjà là pour qu'on ait envie d'y monter. */
 function ouverturesAllumees(n: number): number {
-  return Math.min(OUVERTURES.length, Math.floor(n / 4));
+  return Math.min(OUVERTURES.length, Math.max(1, Math.floor(n / 4)));
 }
 
-export default function Chalet({ largeur, y }: { largeur: number; y: number }) {
+/** La fumée ne part qu'à la moitié du chemin.
+ *
+ *  Une cheminée qui fume le 1er décembre dirait « c'est déjà plein » ; à douze
+ *  portes, elle dit « on vous attend », ce qui n'est pas la même invitation. */
+const FUMEE_A_PARTIR_DE = 12;
+
+export default function Chalet({ x, y, taille }: { x: number; y: number; taille: number }) {
   const reduit = useMouvementReduit();
   const [lumieres, setLumieres] = useState(0);
   const derive = useMotionValue(0);
@@ -63,9 +76,12 @@ export default function Chalet({ largeur, y }: { largeur: number; y: number }) {
   }, [derive, reduit]);
 
   const allumees = ouverturesAllumees(lumieres);
-  const habite = allumees > 0;
+  // Une veilleuse, pas une maison habitee : la premiere fenetre brule bas tant
+  // qu'aucune porte n'est ouverte.
+  const veilleuse = lumieres < 4;
+  const habite = lumieres >= 4;
+  const fumee = lumieres >= FUMEE_A_PARTIR_DE;
   const clarte = intensite(lumieres);
-  const taille = Math.min(230, largeur * 0.56);
 
   return (
     <div
@@ -73,7 +89,7 @@ export default function Chalet({ largeur, y }: { largeur: number; y: number }) {
       // pile dans l'axe ressemble à une fin de page centrée. Décentrée, elle a
       // l'air d'un endroit où l'on arrive.
       className="pointer-events-none absolute z-10 -translate-x-1/2"
-      style={{ top: y, left: `calc(50% + ${largeur * 0.06}px)`, width: taille }}
+      style={{ top: y, left: x, width: taille }}
       aria-hidden
     >
       <div className="relative">
@@ -156,8 +172,10 @@ export default function Chalet({ largeur, y }: { largeur: number; y: number }) {
               animate={
                 active
                   ? reduit
-                    ? { opacity: 0.85 }
-                    : { opacity: [0.7, 0.92, 0.7] }
+                    ? { opacity: veilleuse ? 0.42 : 0.85 }
+                    : veilleuse
+                      ? { opacity: [0.26, 0.46, 0.26] }
+                      : { opacity: [0.7, 0.92, 0.7] }
                   : { opacity: 0 }
               }
               transition={
@@ -171,7 +189,7 @@ export default function Chalet({ largeur, y }: { largeur: number; y: number }) {
 
         {/* La fumée : elle ne part qu'une fois la maison habitée. Une cheminée qui
             fume sur une maison noire serait un contresens. */}
-        {habite && !reduit && (
+        {fumee && !reduit && (
           <div className="pointer-events-none absolute left-[76%] top-[2%] h-[30%] w-[16%]">
             {[0, 1, 2].map((i) => (
               <motion.span

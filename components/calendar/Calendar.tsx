@@ -205,13 +205,20 @@ export default function Calendar() {
     [trail, dernierOuvert],
   );
 
-  // On amène le jour courant sous le pouce dès l'arrivée, une seule fois et sans brusquerie.
+  /** On amène le jour courant sous le pouce dès l'arrivée, une seule fois.
+   *
+   *  La porte est placée aux **deux tiers bas** de l'écran, pas au centre : le
+   *  chemin monte, et tout ce qui reste à faire est au-dessus. Laisser de la place
+   *  en haut, c'est laisser voir la suite — et le chalet quand il est proche.
+   *
+   *  Le sentier se lit donc de bas en haut, ce qui est l'inverse d'une page de
+   *  texte. C'est assumé : on ne déroule pas une liste, on gravit un chemin. */
   useEffect(() => {
     if (!trail || !state || centreFait.current || state.currentDay < 1) return;
     const cible = trail.positions[state.currentDay - 1];
     if (!cible) return;
     centreFait.current = true;
-    const haut = (conteneur.current?.offsetTop ?? 0) + cible.y - window.innerHeight * 0.55;
+    const haut = (conteneur.current?.offsetTop ?? 0) + cible.y - window.innerHeight * 0.68;
     window.scrollTo({ top: Math.max(0, haut), behavior: reduced ? 'auto' : 'smooth' });
   }, [trail, state, reduced]);
 
@@ -449,8 +456,9 @@ export default function Calendar() {
               donne une direction au sentier. */}
           {trail && (
             <Chalet
-              largeur={largeur}
+              x={trail.xChalet}
               y={trail.yChalet}
+              taille={trail.tailleChalet}
             />
           )}
 
@@ -521,7 +529,11 @@ export default function Calendar() {
           )}
 
           {trail && state && (
-            <motion.div className="absolute inset-0" style={parallaxePortes}>
+            // Au-dessus du chalet : la porte 24 est **sur** sa facade, pas derriere.
+            // Le z-index doit etre porte par ce conteneur — le transform du
+            // parallaxe en fait un contexte d'empilement, et un z-index pose sur
+            // une porte a l'interieur n'en sortirait pas.
+            <motion.div className="absolute inset-0 z-20" style={parallaxePortes}>
               {trail.positions.map((pos) => {
                 const jour = state.days[pos.day - 1];
                 if (!jour) return null;
@@ -535,6 +547,7 @@ export default function Calendar() {
                     y={pos.y}
                     restant={Math.max(0, pos.day - state.currentDay)}
                     chargement={jourOuvert === pos.day && !contenu && !erreur}
+                    surChalet={pos.day === 24}
                     anciennete={Math.max(0, state.currentDay - pos.day)}
                     delai={Math.min(pos.day * 0.022, 0.55)}
                     onOpen={ouvrir}

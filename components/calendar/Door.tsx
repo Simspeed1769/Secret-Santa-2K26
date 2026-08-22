@@ -123,6 +123,10 @@ interface Props {
   delai: number;
   /** Vrai pendant l'aller-retour reseau qui suit le tap. */
   chargement?: boolean;
+  /** La 24 n'est pas une dalle posee sur le sentier : c'est la porte du chalet.
+   *  On n'y peint donc ni fond ni bordure — l'anneau d'or et le chiffre se posent
+   *  directement sur le bois de la maison. */
+  surChalet?: boolean;
   /** La porte transmet son rectangle : c'est lui qui devient la carte de contenu. */
   onOpen: (day: number, origine: DOMRect | null, revisite: boolean) => void;
 }
@@ -141,7 +145,7 @@ function Anneau({ className = '', width = 3.4 }: { className?: string; width?: n
   );
 }
 
-export default function Door({ day, status, done, x, y, restant, anciennete, delai, chargement = false, onOpen }: Props) {
+export default function Door({ day, status, done, x, y, restant, anciennete, delai, chargement = false, surChalet = false, onOpen }: Props) {
   const reduced = useReducedMotion() ?? false;
   const { play } = useAudio();
   const ref = useRef<HTMLButtonElement>(null);
@@ -164,6 +168,10 @@ export default function Door({ day, status, done, x, y, restant, anciennete, del
   //   a ouvrir    entre les deux
   //   termine     retour au calme
   const opsz = verrouille ? 22 : status === 'today' ? 120 : done ? 46 : 72;
+
+  const bordure = `border-2 ${
+    verrouille ? 'border-[#9fc4ea]/45' : status === 'today' ? 'border-or/70' : 'border-or/40'
+  }`;
   const flipped = done || retourneeIci;
 
   const appuyer = () => {
@@ -357,7 +365,7 @@ export default function Door({ day, status, done, x, y, restant, anciennete, del
             : { x: 0, scale: chargement && !reduced ? 0.955 : 1 }
         }
         transition={refus ? { duration: 0.36, ease: EASE.standard } : SPRING.micro}
-        className="relative h-full w-full rounded-porte"
+        className={`relative h-full w-full rounded-porte ${surChalet ? 'z-20' : ''}`}
         style={{ perspective: 900 }}
       >
         <motion.div
@@ -370,10 +378,17 @@ export default function Door({ day, status, done, x, y, restant, anciennete, del
           {/* --- Face avant : la porte fermée ------------------------------------ */}
           <div
             aria-hidden
-            className={`absolute inset-0 grid place-items-center overflow-hidden rounded-porte border-2 ${
-              verrouille ? 'border-[#9fc4ea]/45' : status === 'today' ? 'border-or/70' : 'border-or/40'
+            className={`absolute inset-0 grid place-items-center overflow-hidden rounded-porte ${
+              surChalet ? '' : bordure
             }`}
-            style={{ ...faceFermee(status, givre), backfaceVisibility: 'hidden' }}
+            style={
+              // Sur le chalet, aucun fond ni bordure : l'anneau d'or et le chiffre
+              // se posent directement sur le bois de la maison. Une dalle rouge
+              // par-dessus une porte peinte donnerait deux portes superposées.
+              surChalet
+                ? { backfaceVisibility: 'hidden' }
+                : { ...faceFermee(status, givre), backfaceVisibility: 'hidden' }
+            }
           >
             {/* La lueur retenue sous la glace : ce qui attend derrière. Très lente,
                 très faible — un scintillement franc trahirait une décoration. */}
@@ -405,8 +420,15 @@ export default function Door({ day, status, done, x, y, restant, anciennete, del
               />
             )}
 
+            {/* Sur le chalet, l'anneau se resserre en medaillon.
+                La porte peinte ne fait qu'une vingtaine de pixels de large : un
+                anneau de soixante-quatre debordait sur le balcon et sur les
+                fenetres, et on ne lisait plus ou etait la porte. */}
             <Anneau
-              className={`absolute h-[64px] w-[64px] ${verrouille ? 'text-[#cfe4fb]/45' : 'text-or/60'}`}
+              className={`absolute ${surChalet ? 'h-[46px] w-[46px]' : 'h-[64px] w-[64px]'} ${
+                surChalet ? 'text-or/90' : verrouille ? 'text-[#cfe4fb]/45' : 'text-or/60'
+              }`}
+              width={surChalet ? 4.4 : 3.4}
             />
             {/* L'axe optique du chiffre.
                 Fraunces porte un axe `opsz` — les fontes optiques épaississent
@@ -419,9 +441,9 @@ export default function Door({ day, status, done, x, y, restant, anciennete, del
                 prochaine. Une transition, pas une boucle : la règle 4 vise les
                 animations par frame, pas un changement d'état. */}
             <motion.span
-              className={`relative font-display text-[26px] leading-none ${
-                verrouille ? 'text-[#eaf4ff]/90' : 'text-neige'
-              }`}
+              className={`relative font-display leading-none ${
+                surChalet ? 'text-[19px]' : 'text-[26px]'
+              } ${surChalet ? 'text-neige' : verrouille ? 'text-[#eaf4ff]/90' : 'text-neige'}`}
               initial={false}
               animate={{ fontVariationSettings: `"opsz" ${opsz}` }}
               transition={reduced ? { duration: 0 } : { duration: 0.55, ease: EASE.entree }}

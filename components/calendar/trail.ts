@@ -4,6 +4,12 @@
  *  Le tracé est *déterministe* (générateur pseudo-aléatoire à graine fixe) — tout le
  *  monde voit exactement le même dessin, et deux portes ne se chevauchent jamais.
  *
+ *  **Le chemin monte.** Le jour 1 est en bas de la page, le 24 tout en haut, dans
+ *  la porte du chalet. C'est l'inverse de la lecture d'un texte, et c'est voulu :
+ *  on ne descend pas une liste, on gravit un chemin vers une maison qu'on voit
+ *  depuis le départ. Le premier soir, on peut déjà lever les yeux et savoir où
+ *  l'on va — c'est ce qui donne envie d'y aller.
+ *
  *  Tout est calculé une fois par largeur d'écran, puis mémorisé : la boucle
  *  d'animation ne recalcule aucune position. */
 
@@ -16,27 +22,43 @@ export interface DoorPosition {
 
 export interface Trail {
   positions: DoorPosition[];
-  /** Chemin de la guirlande complète. */
+  /** Chemin de la guirlande — du jour 1 au jour 23. */
   path: string;
-  /** Le ruban seul : le chemin, prolongé jusqu'à la porte du chalet.
+  /** Le ruban : le même chemin, prolongé jusque **dans** la porte du chalet.
    *
-   *  La guirlande, elle, s'arrête au 24 — elle compte les jours, et il n'y a pas
-   *  de vingt-cinquième. Le ruban continue parce qu'un chemin qui s'arrête à dix
-   *  centimètres de la maison n'est pas un chemin. */
+   *  La guirlande s'arrête au 23 : elle relie des portes, et la vingt-quatrième
+   *  n'en est plus une, c'est une entrée. Le ruban, lui, continue — un chemin qui
+   *  s'arrête devant une maison n'est pas un chemin. */
   pathRuban: string;
   /** Ordonnée du haut du chalet, en pixels. */
   yChalet: number;
+  /** Abscisse du centre du chalet. */
+  xChalet: number;
+  /** Largeur d'affichage du chalet. */
+  tailleChalet: number;
   /** Hauteur totale du conteneur, en pixels. */
   height: number;
 }
 
 const PAS = 148;
-const HAUT = 196;
-// De la place au bout du sentier pour le chalet : c'est la destination, elle ne
-// doit pas etre coincee contre le bord de la page.
-const BAS = 330;
+/** Marge au-dessus du chalet. */
+const HAUT = 44;
+/** Marge sous la première porte. */
+const BAS = 150;
+/** Écart entre le bas du chalet et la porte 23. */
+const ECART_CHALET = 44;
 const RAYON_PORTE = 40;
 const MARGE = 10;
+
+/** Proportions du visuel du chalet (`public/chalet.webp`, 760 × 688) et position
+ *  de sa porte, relevées sur `docs/captures/chalet-grille.png`. */
+const CHALET = {
+  ratio: 688 / 760,
+  /** Centre de la porte, en fraction de la largeur de l'image. */
+  porteX: 0.4825,
+  /** Centre de la porte, en fraction de la hauteur de l'image. */
+  porteY: 0.79,
+} as const;
 
 /** Fréquence du serpentement, en radians par porte.
  *
@@ -83,59 +105,83 @@ function spline(points: DoorPosition[]): string {
 
 export function computeTrail(width: number, count = 24): Trail {
   const random = rng(24121987); // graine fixe : le sentier est le même pour tous
-  // La largeur reçue est celle de la **colonne** (480 px au maximum), jamais celle
-  // du viewport : le sentier a donc la même allure sur un téléphone et sur un 27 pouces.
+
+  // Le chalet, en haut et à droite.
+  const tailleChalet = Math.min(230, width * 0.56);
+  const hauteurChalet = tailleChalet * CHALET.ratio;
+  const xChalet = Math.min(width - tailleChalet / 2 - 8, width * 0.62);
+  const yChalet = HAUT;
+
+  // La porte du chalet **est** la case 24. Sa position ne vient donc pas de la
+  // sinusoïde : elle est dictée par le dessin de la maison.
+  const porte: DoorPosition = {
+    day: count,
+    x: xChalet - tailleChalet / 2 + tailleChalet * CHALET.porteX,
+    y: yChalet + hauteurChalet * CHALET.porteY,
+  };
+
+  // Les 23 autres montent depuis le bas. `y` décroît avec le numéro du jour.
+  const basPremiere = yChalet + hauteurChalet + ECART_CHALET + (count - 2) * PAS;
   const limite = width / 2 - RAYON_PORTE - MARGE;
-  // Amplitude maximale : le ruban doit balayer toute la colonne, comme l'ancien.
   const amplitude = Math.max(50, Math.min(limite, width * 0.42));
 
   const positions: DoorPosition[] = [];
-
-  for (let i = 0; i < count; i += 1) {
-    // Une sinusoïde donne le serpentement, le bruit lui retire sa régularité mécanique.
+  for (let i = 0; i < count - 1; i += 1) {
     const onde = Math.sin(i * FREQUENCE + 0.4) * amplitude;
     const bruit = (random() - 0.5) * amplitude * BRUIT;
     const x = Math.max(
       RAYON_PORTE + MARGE,
       Math.min(width - RAYON_PORTE - MARGE, width / 2 + onde + bruit),
     );
-
-    positions.push({
-      day: i + 1,
-      x,
-      y: HAUT + i * PAS + (random() - 0.5) * 22,
-    });
+    positions.push({ day: i + 1, x, y: basPremiere - i * PAS + (random() - 0.5) * 22 });
   }
 
-  const derniere = positions[positions.length - 1];
-  const yChalet = derniere.y + 96;
+  // La dernière porte avant le chalet est ramenée **du côté gauche**, quelle que
+  // soit la graine : c'est ce qui garantit que le dernier segment du ruban remonte
+  // vers la droite pour entrer dans la maison. Sans cette contrainte, la sinusoïde
+  // pouvait poser la 23 déjà à droite et l'approche devenait un crochet.
+  const avantDerniere = positions[positions.length - 1];
+  avantDerniere.x = Math.min(avantDerniere.x, width * 0.38);
 
-  // Le ruban va jusqu'à la porte du chalet. Deux points de plus que la guirlande :
-  // un point d'approche qui ramène doucement au centre, puis le seuil lui-même.
-  // Sans le point d'approche, la spline arriverait de biais et le chemin
-  // donnerait l'impression de rater la maison.
-  const largeurChalet = Math.min(230, width * 0.56);
-  // Le chalet est decale vers la droite : le ruban doit y aller, pas viser le
-  // centre. Le point d'approche adoucit le virage — sans lui, la spline arrive
-  // de biais et le chemin a l'air de rater la maison.
-  const viseeX = width / 2 + width * 0.06;
-  const seuil: DoorPosition[] = [
-    ...positions,
-    { day: count + 1, x: viseeX + (derniere.x - viseeX) * 0.35, y: derniere.y + 66 },
-    { day: count + 2, x: viseeX, y: yChalet + largeurChalet * 0.62 },
-  ];
+  positions.push(porte);
+
+  // Le point d'approche est **dans l'axe de la porte**, sous le seuil : le ruban
+  // arrive donc par en dessous et entre. Decale, il finissait dans le coin de la
+  // facade et le chemin avait l'air de longer la maison.
+  // Les points d'approche sont **entre** la 23 et la porte, jamais au-dela.
+  //
+  // Un premier essai les posait a une distance fixe a gauche de la porte — ce qui
+  // tombait a gauche de la 23 elle-meme. Le ruban repartait donc en arriere avant
+  // de remonter, et dessinait une boucle. Interpoler entre les deux points garantit
+  // que la courbe ne rebrousse jamais chemin.
+  const entre = (t: number, biaisY: number): DoorPosition => ({
+    day: count + 1,
+    x: avantDerniere.x + (porte.x - avantDerniere.x) * t,
+    y: avantDerniere.y + (porte.y - avantDerniere.y) * biaisY,
+  });
+  // Les deux points montent **et** avancent : interpoles en x seulement, ils
+  // retombaient sous la 23 et le ruban dessinait une fourche — une branche vers
+  // la porte, une branche qui redescendait.
+  // Le second avance plus vite qu'il ne monte : la courbe s'aplatit devant la
+  // maison, et l'on arrive a la porte de face au lieu d'y plonger.
+  const approche: DoorPosition[] = [entre(0.42, 0.5), entre(0.94, 0.82)];
+  const rubanPoints = [...positions.slice(0, count - 1), ...approche, porte];
 
   return {
     positions,
-    path: spline(positions),
-    pathRuban: spline(seuil),
+    // La guirlande s'arrête au 23 : la 24 n'est plus une porte, c'est une entrée.
+    path: spline(positions.slice(0, count - 1)),
+    pathRuban: spline(rubanPoints),
     yChalet,
-    height: HAUT + (count - 1) * PAS + BAS,
+    xChalet,
+    tailleChalet,
+    height: basPremiere + BAS,
   };
 }
 
-/** Sous-chemin allumé : la guirlande s'éclaire jusqu'au dernier jour ouvert. */
+/** Sous-chemin allumé : la guirlande s'éclaire jusqu'au dernier jour ouvert.
+ *  Elle ne connaît que les 23 premières — voir `path`. */
 export function litPath(positions: DoorPosition[], upTo: number): string {
   if (upTo < 2) return '';
-  return spline(positions.slice(0, Math.min(upTo, positions.length)));
+  return spline(positions.slice(0, Math.min(upTo, positions.length - 1)));
 }
