@@ -28,7 +28,17 @@ export function getFirebaseAuth(): Auth {
   auth = getAuth(app);
 
   if (USE_EMULATORS) {
-    connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+    // L'hôte est celui de la page, pas `127.0.0.1`.
+    //
+    // Codé en dur, il désignait la machine **qui exécute le navigateur** : depuis
+    // un téléphone sur le même réseau, cela pointait le téléphone lui-même, et la
+    // connexion échouait sans rien dire. En reprenant `location.hostname`, la
+    // page servie depuis 192.168.x.y cherche son émulateur au même endroit.
+    //
+    // Firestore n'a pas ce problème : il n'est joint que par le SDK Admin, côté
+    // serveur, pour qui 127.0.0.1 est bien la bonne adresse.
+    const hote = typeof window === 'undefined' ? '127.0.0.1' : window.location.hostname;
+    connectAuthEmulator(auth, `http://${hote}:9099`, { disableWarnings: true });
   }
 
   // La session survit à la fermeture de l'onglet : on ouvre une case par jour
