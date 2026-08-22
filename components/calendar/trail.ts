@@ -114,11 +114,15 @@ export function computeTrail(width: number, count = 24): Trail {
   // un point d'approche qui ramène doucement au centre, puis le seuil lui-même.
   // Sans le point d'approche, la spline arriverait de biais et le chemin
   // donnerait l'impression de rater la maison.
-  const largeurChalet = Math.min(190, width * 0.46);
+  const largeurChalet = Math.min(230, width * 0.56);
+  // Le chalet est decale vers la droite : le ruban doit y aller, pas viser le
+  // centre. Le point d'approche adoucit le virage — sans lui, la spline arrive
+  // de biais et le chemin a l'air de rater la maison.
+  const viseeX = width / 2 + width * 0.06;
   const seuil: DoorPosition[] = [
     ...positions,
-    { day: count + 1, x: width / 2 + (derniere.x - width / 2) * 0.35, y: derniere.y + 62 },
-    { day: count + 2, x: width / 2, y: yChalet + largeurChalet * 0.55 },
+    { day: count + 1, x: viseeX + (derniere.x - viseeX) * 0.35, y: derniere.y + 66 },
+    { day: count + 2, x: viseeX, y: yChalet + largeurChalet * 0.62 },
   ];
 
   return {
