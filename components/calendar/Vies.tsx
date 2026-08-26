@@ -118,11 +118,22 @@ export function Fixe(props: VieProps) {
  *  avant la moindre lecture de rectangle. */
 const CHOC = { seuil: 26, repos: 900 } as const;
 
-export function Cadeau({ nom, taille, miroir, reduit }: VieProps) {
+export function Cadeau({ nom, taille, miroir, reduit, geste }: VieProps) {
   const corps = useAnimationControls();
   const boite = useRef<HTMLDivElement>(null);
   const prochain = useRef(0);
   const poussee = useRef({ x: 0, y: 0 });
+
+  const rebondir = useCallback(
+    (ampleur: number, sens: number) =>
+      void corps.start({
+        y: [0, -5 - ampleur * 7, 0, -2 * ampleur, 0],
+        scaleY: [1, 1 - 0.06 * ampleur, 1 + 0.05 * ampleur, 0.99, 1],
+        rotate: [0, sens * 3 * ampleur, 0, 0, 0],
+        transition: { duration: 0.52, times: [0, 0.22, 0.5, 0.76, 1], ease: EASE.standard },
+      }),
+    [corps],
+  );
 
   useEffect(() => {
     if (reduit) return;
@@ -138,14 +149,17 @@ export function Cadeau({ nom, taille, miroir, reduit }: VieProps) {
       // Un rebond court, et vers le haut : un cadeau posé dans la neige ne
       // glisse pas, il sursaute.
       const ampleur = Math.min(1, force / 160);
-      void corps.start({
-        y: [0, -5 - ampleur * 7, 0, -2, 0],
-        scaleY: [1, 0.94, 1.05, 0.99, 1],
-        rotate: [0, poussee.current.x > 0 ? 3 : -3, 0, 0, 0],
-        transition: { duration: 0.52, times: [0, 0.22, 0.5, 0.76, 1], ease: EASE.standard },
-      });
+      rebondir(ampleur, poussee.current.x > 0 ? 1 : -1);
     });
-  }, [corps, reduit]);
+  }, [rebondir, reduit]);
+
+  // Il n'avait **aucune** réaction au doigt : il était tapable et ne répondait
+  // pas, ce qui est pire que de ne pas l'être. Le rebond est celui de l'onde de
+  // choc, en plus ample — on l'a poussé de plus près.
+  useEffect(() => {
+    if (!geste || reduit) return;
+    rebondir(2.4, geste % 2 === 0 ? 1 : -1);
+  }, [geste, rebondir, reduit]);
 
   return (
     <motion.div
@@ -170,8 +184,11 @@ export function Cadeau({ nom, taille, miroir, reduit }: VieProps) {
  *  Les grands sont plus lents que les petits — période de six à neuf secondes
  *  selon la taille. C'est la seule chose qui fasse croire à leur masse : un
  *  bosquet où tout oscille à la même cadence est une frise. */
-export function Sapin({ taille, phase, reduit, nom, miroir, facteurVent = 1 }: VieProps) {
+export function Sapin({ taille, phase, reduit, nom, miroir, facteurVent = 1, geste }: VieProps) {
   const angle = useMotionValue(0);
+  // La secousse du toucher. Elle vit dans la **même** boucle que le balancement
+  // propre et s'y ajoute : deux sources qui écrivent la même rotation se battent.
+  const coup = useRef(0);
 
   useEffect(() => {
     if (reduit) return;
@@ -190,12 +207,24 @@ export function Sapin({ taille, phase, reduit, nom, miroir, facteurVent = 1 }: V
       const propre = Math.sin((t * 2 * Math.PI) / periode + phase);
       // Le vent pèse autant que l'oscillation propre : sans lui, l'arbre se
       // balance tout seul dans un air immobile.
-      const borne = 1.5 * facteurVent;
+      coup.current = Math.max(0, coup.current - dt / 900);
+      // Neuf degrés au premier instant, puis une oscillation qui s'amortit : un
+      // arbre qu'on pousse revient en oscillant, il ne revient pas tout droit.
+      const secousse = Math.sin(coup.current * Math.PI * 2.4) * coup.current * 9;
+      const borne = 1.5 * facteurVent + Math.abs(secousse);
       angle.set(
-        Math.max(-borne, Math.min(borne, propre * 0.85 + vent.force * 0.9 * facteurVent)),
+        Math.max(
+          -borne,
+          Math.min(borne, propre * 0.85 + vent.force * 0.9 * facteurVent + secousse),
+        ),
       );
     });
   }, [angle, facteurVent, phase, reduit, taille]);
+
+  useEffect(() => {
+    if (!geste) return;
+    coup.current = 1;
+  }, [geste]);
 
   return (
     <motion.div
@@ -293,18 +322,29 @@ export function SapinQuiSeDeleste(props: VieProps) {
 
 /** Une boule suspendue : pendule très lent et amorti, **pivot au crochet**.
  *  Trois degrés, pas plus : au-delà, la boule ne pend plus, elle se balance. */
-export function Boule({ nom, taille, phase, miroir, reduit }: VieProps) {
+export function Boule({ nom, taille, phase, miroir, reduit, geste }: VieProps) {
   const angle = useMotionValue(0);
+  const coup = useRef(0);
 
   useEffect(() => {
     if (reduit) return;
     let t = 0;
     return onFrame((dt) => {
       t += dt / 1000;
+      coup.current = Math.max(0, coup.current - dt / 1400);
+      // Un pendule qu'on pousse oscille en s'amortissant. Trois degrés au repos,
+      // vingt au premier retour : c'est la même boule, poussée.
+      const pousse = Math.sin(coup.current * Math.PI * 3.2) * coup.current * 20;
       const propre = Math.sin((t * 2 * Math.PI) / 5.4 + phase);
-      angle.set(Math.max(-3, Math.min(3, propre * 1.5 + vent.force * 2.2)));
+      const borne = 3 + Math.abs(pousse);
+      angle.set(Math.max(-borne, Math.min(borne, propre * 1.5 + vent.force * 2.2 + pousse)));
     });
   }, [angle, phase, reduit]);
+
+  useEffect(() => {
+    if (!geste) return;
+    coup.current = 1;
+  }, [geste]);
 
   return (
     <motion.div
@@ -355,7 +395,10 @@ export function Cloches({ nom, taille, phase, miroir, reduit, geste }: VieProps)
   // bruit quand on le touche, et c'est mérité : une cloche qu'on touche sonne.
   useEffect(() => {
     if (!geste) return;
-    excitation.current = 1;
+    // Deux, et non un : l'ampleur vaut 1 + excitation × 2, le passage du traîneau
+    // les fait donc battre trois fois plus fort et le doigt cinq fois. Une cloche
+    // qu'on touche sonne plus fort qu'une cloche qui entend passer quelqu'un.
+    excitation.current = 2;
     if (!reduit) play('carillon');
   }, [geste, play, reduit]);
 
@@ -372,17 +415,27 @@ export function Cloches({ nom, taille, phase, miroir, reduit, geste }: VieProps)
 /** La couronne tourne très lentement sur elle-même. Onze secondes de période :
  *  assez lent pour qu'on ne la voie jamais tourner, assez présent pour qu'on ne
  *  la retrouve jamais tout à fait dans la même position. */
-export function Couronne({ nom, taille, phase, miroir, reduit }: VieProps) {
+export function Couronne({ nom, taille, phase, miroir, reduit, geste }: VieProps) {
   const angle = useMotionValue(0);
+  const coup = useRef(0);
 
   useEffect(() => {
     if (reduit) return;
     let t = 0;
     return onFrame((dt) => {
       t += dt / 1000;
-      angle.set(Math.sin((t * 2 * Math.PI) / 11 + phase) * 2);
+      coup.current = Math.max(0, coup.current - dt / 1600);
+      // Elle tourne sur elle-même quand on la pousse, et s'arrête doucement —
+      // deux degrés de respiration au repos, trente-cinq au doigt.
+      const lance = coup.current * coup.current * 35;
+      angle.set(Math.sin((t * 2 * Math.PI) / 11 + phase) * 2 + lance);
     });
   }, [angle, phase, reduit]);
+
+  useEffect(() => {
+    if (!geste) return;
+    coup.current = 1;
+  }, [geste]);
 
   return (
     <motion.div className="h-full w-full" style={{ rotate: reduit ? 0 : angle }}>
@@ -428,8 +481,8 @@ export function Renne({ nom, taille, phase, miroir, reduit, geste }: VieProps) {
     setSouffle((v) => v + 1);
     if (reduit) return;
     void tete.start({
-      rotate: [0, miroir ? 2.4 : -2.4, 0],
-      transition: { duration: 0.55, times: [0, 0.3, 1], ease: EASE.standard },
+      rotate: [0, miroir ? 7 : -7, 0],
+      transition: { duration: 0.6, times: [0, 0.28, 1], ease: EASE.standard },
     });
   }, [geste, miroir, reduit, tete]);
 
@@ -499,8 +552,8 @@ export function Bonhomme({ nom, taille, phase, miroir, reduit, geste }: VieProps
       coup.current = Math.max(0, coup.current - dt / 620);
       // L'écharpe est légère : elle suit le vent plus qu'elle n'oscille d'elle-même.
       const propre = Math.sin((t * 2 * Math.PI) / 2.8 + phase);
-      const envol = Math.sin(coup.current * Math.PI) * 26;
-      angle.set(Math.max(-34, Math.min(34, propre * 1.6 + vent.force * 4.2 + envol)));
+      const envol = Math.sin(coup.current * Math.PI) * 62;
+      angle.set(Math.max(-70, Math.min(70, propre * 1.6 + vent.force * 4.2 + envol)));
     });
   }, [angle, pan, phase, reduit]);
 
@@ -543,10 +596,16 @@ export function Oiseau({ nom, taille, miroir, reduit, geste }: VieProps) {
   const corps = useAnimationControls();
 
   const sauter = useCallback(
-    () =>
+    (ampleur = 1) =>
       void corps.start({
-        y: [0, -9, 0, -3, 0],
-        rotate: [0, miroir ? 8 : -8, 0, miroir ? -5 : 5, 0],
+        y: [0, -9 * ampleur, 0, -3 * ampleur, 0],
+        rotate: [
+          0,
+          (miroir ? 8 : -8) * ampleur,
+          0,
+          (miroir ? -5 : 5) * ampleur,
+          0,
+        ],
         transition: { duration: 0.9, times: [0, 0.22, 0.44, 0.68, 1], ease: EASE.standard },
       }),
     [corps, miroir],
@@ -554,12 +613,12 @@ export function Oiseau({ nom, taille, miroir, reduit, geste }: VieProps) {
 
   useEffect(() => {
     if (reduit) return;
-    return inscrire('oiseau', 8000, 20000, sauter);
+    return inscrire('oiseau', 8000, 20000, () => sauter(1));
   }, [reduit, sauter]);
 
   useEffect(() => {
     if (!geste || reduit) return;
-    sauter();
+    sauter(2.6);
   }, [geste, reduit, sauter]);
 
   return (
@@ -583,23 +642,31 @@ export function Lapin({ nom, taille, miroir, reduit, geste }: VieProps) {
   const oreille = useAnimationControls();
   const decoupe = OREILLES[nom];
 
+  /** Le geste spontané est volontairement imperceptible — on n'est jamais tout à
+   *  fait sûr d'avoir vu. Celui qu'on provoque, lui, doit se voir : on a touché,
+   *  on attend une réponse, et une réponse qu'on doute d'avoir vue n'en est pas
+   *  une. D'où l'ampleur, qui triple, et la durée, qui suit. */
   const tressaillir = useCallback(
-    () =>
+    (ampleur = 1) =>
       void oreille.start({
-        rotate: [0, -9, 4, 0],
-        transition: { duration: 0.12, times: [0, 0.35, 0.7, 1], ease: 'linear' },
+        rotate: [0, -9 * ampleur, 4 * ampleur, 0],
+        transition: {
+          duration: 0.12 + 0.1 * (ampleur - 1),
+          times: [0, 0.35, 0.7, 1],
+          ease: 'linear',
+        },
       }),
     [oreille],
   );
 
   useEffect(() => {
     if (reduit || !decoupe) return;
-    return inscrire('oreille', 6000, 16000, tressaillir);
+    return inscrire('oreille', 6000, 16000, () => tressaillir(1));
   }, [decoupe, reduit, tressaillir]);
 
   useEffect(() => {
     if (!geste || reduit || !decoupe) return;
-    tressaillir();
+    tressaillir(3);
   }, [decoupe, geste, reduit, tressaillir]);
 
   return (
@@ -643,16 +710,22 @@ const FLAMMES: Record<string, { x: number; y: number; r: number }> = {
  *  lois différentes pour un même feu, et l'on verrait deux effets au lieu d'une
  *  scène. Le halo est en `screen` comme les ampoules de la guirlande — il éclaire
  *  la neige au lieu de la masquer, et c'est ce débordement qui fait la source. */
-export function Lanterne({ nom, taille, phase, miroir, reduit, rangLanterne = 0 }: VieProps) {
+export function Lanterne({ nom, taille, phase, miroir, reduit, rangLanterne = 0, geste }: VieProps) {
   const [lumieres, setLumieres] = useState(0);
   const flamme = useMotionValue(0);
   const flammeRef = useRef(0);
+  const sursaut = useRef(0);
   const suspendue = nom === 'lanterne-potence';
   const balancement = useMotionValue(0);
 
   useEffect(() => abonnerLumieres(setLumieres), []);
 
   const allumee = lumieres >= (rangLanterne + 1) * 4;
+
+  useEffect(() => {
+    if (!geste) return;
+    sursaut.current = 1;
+  }, [geste]);
   const place = FLAMMES[nom] ?? FLAMMES.lanterne;
 
   useEffect(() => {
@@ -665,7 +738,12 @@ export function Lanterne({ nom, taille, phase, miroir, reduit, rangLanterne = 0 
       t += dt / 1000;
       // La flamme monte en une seconde à l'allumage, puis vacille.
       flammeRef.current = Math.min(1, flammeRef.current + dt / 1000);
-      flamme.set(flammeRef.current * vacillement(t, phase));
+      // Le sursaut du toucher : la flamme monte d'un cran et redescend en huit
+      // dixièmes. Elle **multiplie** le vacillement au lieu de s'y ajouter, sans
+      // quoi une flamme éteinte s'allumerait sous le doigt.
+      sursaut.current = Math.max(0, sursaut.current - dt / 800);
+      const cran = 1 + Math.sin(sursaut.current * Math.PI) * 0.9;
+      flamme.set(flammeRef.current * vacillement(t, phase) * cran);
     });
   }, [allumee, flamme, phase, reduit]);
 

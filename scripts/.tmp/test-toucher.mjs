@@ -65,10 +65,16 @@ if (!cible) {
 }
 console.log(`  cible : ${cible.nom} en ${cible.x},${cible.y}`);
 
+// **A la souris**, pas au tactile : c'est ainsi que le commanditaire teste, et un
+// gestionnaire qui n'ecouterait que le tactile passerait ce test au doigt tout en
+// restant muet au pointeur.
 const avant = await p.screenshot();
-await p.mouse.click(cible.x, cible.y);
+await p.mouse.move(cible.x, cible.y);
+await p.mouse.down();
+await attendre(60);
+await p.mouse.up();
 // Le delestage dure 1,1 s ; on regarde a mi-chemin.
-await attendre(420);
+await attendre(260);
 const apres = await p.screenshot();
 await b.close();
 

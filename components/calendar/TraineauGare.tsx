@@ -20,7 +20,7 @@ import { Ombre } from '@/components/calendar/Pose';
  *  Il s'animera au finale du 24 : c'est de là qu'il repart. */
 
 /** Largeur du dessin dans son repère, museau du second renne compris. */
-const REPERE = { l: 130, h: 62 };
+const REPERE = { l: 146, h: 62 };
 
 export default function TraineauGare({
   x,

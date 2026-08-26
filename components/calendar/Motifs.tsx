@@ -187,9 +187,8 @@ const SCENES: readonly Scene[] = [
     cle: 'rocaille',
     zones: ['lisiere', 'montee', 'hauteurs'],
     membres: [
-      { nom: 'rocher', couche: 'L2' },
-      { nom: 'rochers-trois', couche: 'L1' },
-      { nom: 'buisson-givre', couche: 'L2' },
+      { nom: 'rochers-trois', couche: 'L2' },
+      { nom: 'congere', couche: 'L2' },
     ],
   },
   {
@@ -198,8 +197,7 @@ const SCENES: readonly Scene[] = [
     lanterne: true,
     membres: [
       { nom: 'lanterne', couche: 'L2' },
-      { nom: 'congere', couche: 'L2' },
-      { nom: 'sapin-petit', couche: 'L1' },
+      { nom: 'congere', couche: 'L1' },
     ],
   },
   {
@@ -207,8 +205,8 @@ const SCENES: readonly Scene[] = [
     zones: ['clairiere', 'lisiere'],
     membres: [
       { nom: 'renne', couche: 'L2' },
-      { nom: 'renne-faon', couche: 'L2' },
-      { nom: 'sapins-trois', couche: 'L1' },
+      { nom: 'renne-faon', couche: 'L1' },
+      { nom: 'congere', couche: 'L1' },
     ],
   },
   {
@@ -216,8 +214,7 @@ const SCENES: readonly Scene[] = [
     zones: ['montee', 'hauteurs'],
     membres: [
       { nom: 'congere', couche: 'L3' },
-      { nom: 'rocher', couche: 'L2' },
-      { nom: 'sapin-moyen', couche: 'L1' },
+      { nom: 'congere', couche: 'L1' },
     ],
   },
   {
@@ -225,8 +222,8 @@ const SCENES: readonly Scene[] = [
     zones: ['clairiere'],
     membres: [
       { nom: 'bonhomme', couche: 'L2' },
-      { nom: 'boule-neige', couche: 'L2' },
       { nom: 'congere', couche: 'L2' },
+      { nom: 'boule-neige', couche: 'L1' },
     ],
   },
   {
@@ -236,24 +233,23 @@ const SCENES: readonly Scene[] = [
     membres: [
       { nom: 'lanterne-potence', couche: 'L2' },
       { nom: 'rocher', couche: 'L2' },
-      { nom: 'sapin-petit', couche: 'L1' },
+      { nom: 'congere', couche: 'L1' },
     ],
   },
   {
     cle: 'terrier',
     zones: ['lisiere', 'clairiere'],
     membres: [
-      { nom: 'lapin', couche: 'L2' },
-      { nom: 'lapin-blotti', couche: 'L2' },
-      { nom: 'buisson-givre', couche: 'L1' },
+      { nom: 'sapin-moyen', couche: 'L2' },
+      { nom: 'buisson-givre', couche: 'L2' },
+      { nom: 'lapin', couche: 'L1' },
     ],
   },
   {
     cle: 'futaie',
     zones: ['lisiere'],
     membres: [
-      { nom: 'sapin-moyen', couche: 'L2' },
-      { nom: 'sapins-trois', couche: 'L1' },
+      { nom: 'sapins-trois', couche: 'L2' },
       { nom: 'rocher', couche: 'L1' },
     ],
   },
@@ -263,7 +259,6 @@ const SCENES: readonly Scene[] = [
     membres: [
       { nom: 'barriere', couche: 'L2' },
       { nom: 'congere', couche: 'L2' },
-      { nom: 'sapin-petit', couche: 'L1' },
     ],
   },
   {
@@ -286,8 +281,8 @@ const SCENES: readonly Scene[] = [
     cle: 'carillon',
     zones: ['clairiere'],
     membres: [
-      { nom: 'cloches', couche: 'L2' },
       { nom: 'poteau', couche: 'L2' },
+      { nom: 'cloches', couche: 'L2' },
       { nom: 'congere', couche: 'L1' },
     ],
   },
@@ -297,9 +292,9 @@ const SCENES: readonly Scene[] = [
     zones: ['clairiere', 'lisiere'],
     vif: true,
     membres: [
+      { nom: 'sapin-moyen', couche: 'L2' },
       { nom: 'cadeaux-pile', couche: 'L2' },
-      { nom: 'cadeau-bordeaux', couche: 'L2' },
-      { nom: 'canne', couche: 'L2' },
+      { nom: 'boule-rouge', couche: 'L1' },
     ],
   },
   {
@@ -307,9 +302,9 @@ const SCENES: readonly Scene[] = [
     zones: ['clairiere', 'lisiere'],
     vif: true,
     membres: [
+      { nom: 'sapins-trois', couche: 'L2' },
       { nom: 'couronne', couche: 'L2' },
-      { nom: 'boule-rouge', couche: 'L2' },
-      { nom: 'buisson-givre', couche: 'L2' },
+      { nom: 'boule-rouge', couche: 'L1' },
     ],
   },
 ];
@@ -404,7 +399,7 @@ const JALON: Scene = {
   zones: ['montee'],
   membres: [
     { nom: 'panneau-fleche', couche: 'L2' },
-    { nom: 'rocher', couche: 'L2' },
+    { nom: 'rocher', couche: 'L1' },
   ],
 };
 

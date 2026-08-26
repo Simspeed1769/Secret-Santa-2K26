@@ -170,8 +170,8 @@ export function attelage(ctx: CanvasRenderingContext2D, phase: number): void {
  *  et c'est pour cela qu'il est à côté. Il s'animera au 24 : c'est de là qu'il
  *  repart.
  *
- *  Les rennes sont **dételés** et posés à côté, museau vers le traîneau : c'est
- *  ce qui distingue un attelage à l'arrêt d'un attelage figé en plein vol. Les
+ *  Les rennes sont **dételés** et posés côte à côte : c'est ce qui distingue un
+ *  attelage à l'arrêt d'un attelage figé en plein vol. Les
  *  guides pendent au lieu d'être tendus, pour la même raison — une corde tendue
  *  sur un traîneau immobile est une contradiction que l'œil relève sans savoir
  *  la nommer.
@@ -200,11 +200,16 @@ export function traineauGare(ctx: CanvasRenderingContext2D): void {
   ctx.restore();
 
   ctx.save();
-  ctx.translate(74, 2);
+  // Assez ecarte pour que la tete du second degage la croupe du premier : a
+  // trente pixels d'intervalle il paraissait decapite.
+  ctx.translate(86, 3);
   ctx.scale(0.94, 0.94);
-  // Le second est retourné : deux animaux qui regardent exactement dans la même
-  // direction se lisent comme un motif répété, jamais comme deux bêtes.
-  ctx.scale(-1, 1);
+  // **Côte à côte, tous deux tournés du même côté.** Le second était retourné,
+  // au motif que deux animaux regardant dans la même direction se lisent comme un
+  // motif répété. À l'écran, ils se retrouvaient museau contre museau — deux
+  // bêtes qui se font face racontent une scène qu'on n'a pas voulu raconter.
+  // Ce qui les distingue suffit sans cela : la phase du galop, la taille, et le
+  // léger décalage vertical qui les met l'un derrière l'autre.
   renne(ctx, PATTES_POSEES + 0.9);
   ctx.restore();
 }
