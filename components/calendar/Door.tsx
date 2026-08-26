@@ -132,12 +132,31 @@ interface Props {
 }
 
 /** L'anneau ouvert du logo, réduit à sa forme. Jamais le logo lui-même. */
-function Anneau({ className = '', width = 3.4 }: { className?: string; width?: number }) {
+function Anneau({
+  className = '',
+  width = 3.4,
+  etire = false,
+}: {
+  className?: string;
+  width?: number;
+  /** Épouse la boîte au lieu de rester circulaire. Sert à encadrer la porte du
+   *  chalet, qui est plus haute que large. */
+  etire?: boolean;
+}) {
   return (
-    <svg viewBox="0 0 100 100" className={className} fill="none" aria-hidden>
+    <svg
+      viewBox="0 0 100 100"
+      preserveAspectRatio={etire ? 'none' : undefined}
+      className={className}
+      fill="none"
+      aria-hidden
+    >
       <path
         d="M 78.3 32.5 A 32 32 0 1 1 68.4 22.2"
         stroke="currentColor"
+        // Étiré, le trait s'amincit dans le sens de l'étirement. On le laisse
+        // faire : seize pour cent de déformation ne se voient pas, alors qu'un
+        // trait d'épaisseur constante posé sur une ellipse, lui, se voit.
         strokeWidth={width * 2}
         strokeLinecap="round"
       />
@@ -239,6 +258,10 @@ export default function Door({ day, status, done, x, y, restant, anciennete, del
     window.setTimeout(() => onOpen(day, rect, false), reduced ? 60 : 560);
   };
 
+  /** Cette porte porte-t-elle une couche qui sort de son carré ? Si oui, elle ne
+   *  peut pas être confinée — voir `contentVisibility` plus bas. */
+  const deborde = status === 'today' || chargement;
+
   const libelle = verrouille
     ? `Jour ${day}, verrouillé, encore ${restant} jour${restant > 1 ? 's' : ''}`
     : done
@@ -256,7 +279,17 @@ export default function Door({ day, status, done, x, y, restant, anciennete, del
         top: y - TAILLE_PORTE / 2,
         width: TAILLE_PORTE,
         height: TAILLE_PORTE,
-        contentVisibility: 'auto',
+        // `content-visibility: auto` implique `contain: paint` : tout ce qui
+        // déborde de la case est rogné à son carré. Or les halos du jour courant
+        // débordent de 64 px, et la lumière de chargement de 3 px — ils se
+        // faisaient couper au bord franc, ce qui posait un rectangle clair au
+        // milieu du décor. Invisible tant que le fond était uni, flagrant sur le
+        // bois du chalet.
+        //
+        // On garde donc l'optimisation pour les portes qui n'ont rien qui
+        // dépasse, et on l'enlève pour celle-là. Il y en a une, elle est à
+        // l'écran : le gel hors champ ne la concernait de toute façon pas.
+        contentVisibility: deborde ? 'visible' : 'auto',
         containIntrinsicSize: `${TAILLE_PORTE}px ${TAILLE_PORTE}px`,
       }}
       initial={{ opacity: 0, scale: reduced ? 1 : 0.72 }}
@@ -420,15 +453,20 @@ export default function Door({ day, status, done, x, y, restant, anciennete, del
               />
             )}
 
-            {/* Sur le chalet, l'anneau se resserre en medaillon.
-                La porte peinte ne fait qu'une vingtaine de pixels de large : un
-                anneau de soixante-quatre debordait sur le balcon et sur les
-                fenetres, et on ne lisait plus ou etait la porte. */}
+            {/* Sur le chalet, **l'anneau encadre la porte peinte** au lieu de se
+                poser dessus.
+                Il était circulaire et large de quarante-six pixels, pour une
+                porte qui en fait trente-quatre de large et trente-neuf de haut :
+                il débordait donc sur les rondins de part et d'autre, et se
+                lisait comme une pastille dorée collée sur la façade — jamais
+                comme la porte elle-même. Une ellipse aux proportions de la porte,
+                et le chiffre cesse d'être une étiquette pour devenir une entrée. */}
             <Anneau
-              className={`absolute ${surChalet ? 'h-[46px] w-[46px]' : 'h-[64px] w-[64px]'} ${
+              className={`absolute ${surChalet ? 'h-[45px] w-[39px]' : 'h-[64px] w-[64px]'} ${
                 surChalet ? 'text-or/90' : verrouille ? 'text-[#cfe4fb]/45' : 'text-or/60'
               }`}
-              width={surChalet ? 4.4 : 3.4}
+              width={surChalet ? 4.2 : 3.4}
+              etire={surChalet}
             />
             {/* L'axe optique du chiffre.
                 Fraunces porte un axe `opsz` — les fontes optiques épaississent
@@ -442,7 +480,7 @@ export default function Door({ day, status, done, x, y, restant, anciennete, del
                 animations par frame, pas un changement d'état. */}
             <motion.span
               className={`relative font-display leading-none ${
-                surChalet ? 'text-[19px]' : 'text-[26px]'
+                surChalet ? 'text-[17px]' : 'text-[26px]'
               } ${surChalet ? 'text-neige' : verrouille ? 'text-[#eaf4ff]/90' : 'text-neige'}`}
               initial={false}
               animate={{ fontVariationSettings: `"opsz" ${opsz}` }}
@@ -465,11 +503,22 @@ export default function Door({ day, status, done, x, y, restant, anciennete, del
             )}
           </div>
 
-          {/* --- Face arrière : la porte ouverte --------------------------------- */}
+          {/* --- Face arrière : la porte ouverte ---------------------------------
+              La règle du chalet vaut pour les deux faces, et pas seulement pour
+              celle de devant. Tant que la face avant portait une dalle opaque,
+              celle de derrière pouvait bien traîner : rien ne la laissait voir.
+              Rendue transparente sur le chalet, elle a découvert la dalle arrière,
+              qui posait un rectangle de feutre en travers du bois et de la congère. */}
           <div
             aria-hidden
-            className="absolute inset-0 grid place-items-center overflow-hidden rounded-porte border border-or/45"
-            style={{ ...FACE_OUVERTE, backfaceVisibility: 'hidden', transform: 'rotateY(180deg)' }}
+            className={`absolute inset-0 grid place-items-center overflow-hidden rounded-porte ${
+              surChalet ? '' : 'border border-or/45'
+            }`}
+            style={
+              surChalet
+                ? { backfaceVisibility: 'hidden', transform: 'rotateY(180deg)' }
+                : { ...FACE_OUVERTE, backfaceVisibility: 'hidden', transform: 'rotateY(180deg)' }
+            }
           >
             {/* Neige accumulée : elle épaissit d'un jour à l'autre. Statique, jamais animée. */}
             {anciennete > 0 && (

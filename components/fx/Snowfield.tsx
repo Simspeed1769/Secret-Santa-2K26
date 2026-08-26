@@ -6,6 +6,7 @@ import { useMouvementReduit } from '@/lib/mouvement';
 import { inclinaison } from '@/lib/inclinaison';
 import { abonnerFinale, type PhaseFinale } from '@/lib/finale';
 import { impulsion, vent } from '@/lib/vent';
+import { lueur } from '@/lib/lueur';
 
 /** Neige en trois plans de profondeur, sur un seul canvas.
  *
@@ -224,12 +225,32 @@ export default function Snowfield({
 
         // La chaleur du foyer se lit sur la hauteur du flocon.
         const ratio = flake.y / height;
-        const teinte =
+        let teinte =
           ratio < PALIERS_CHALEUR[0] ? 0 : ratio < PALIERS_CHALEUR[1] ? 1 : ratio < PALIERS_CHALEUR[2] ? 2 : 3;
+        let alpha = plane.alpha;
+
+        /* Une source allumée réchauffe les flocons qui passent devant elle — et
+           c'est ce débordement qui la fait exister comme lampe plutôt que comme
+           dessin. Voir lib/lueur.ts.
+
+           Le test sur `force` garde la boucle gratuite quand rien n'éclaire, ce
+           qui est le cas la quasi-totalité du temps ; et l'on compare des carrés
+           de distance pour ne pas payer une racine par flocon et par image. */
+        if (lueur.force > 0) {
+          const dx = flake.x - lueur.x;
+          const dy = flake.y - lueur.y;
+          const d2 = dx * dx + dy * dy;
+          const r2 = lueur.rayon * lueur.rayon;
+          if (d2 < r2) {
+            const proche = (1 - d2 / r2) * lueur.force;
+            teinte = Math.min(3, teinte + (proche > 0.55 ? 2 : proche > 0.2 ? 1 : 0));
+            alpha = Math.min(1, alpha * (1 + proche * 1.1));
+          }
+        }
 
         const sprite = sprites[flake.plane][teinte];
         const size = sprite.width * flake.scale;
-        ctx.globalAlpha = plane.alpha;
+        ctx.globalAlpha = alpha;
         ctx.drawImage(
           sprite,
           flake.x + offsetX * plane.parallax - size / 2,

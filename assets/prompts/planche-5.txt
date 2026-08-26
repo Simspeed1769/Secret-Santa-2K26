@@ -1,0 +1,80 @@
+CONTEXTE
+Ces objets décorent un calendrier de l'Avent web. Un large ruban de neige crème
+serpente du bas vers le haut d'une page sombre ; les objets se posent de part et
+d'autre du ruban, jamais dessus. Ils sont vus petits — 40 à 140 pixels de large
+sur un téléphone. Ce qui ne se lit pas en silhouette ne se lit pas du tout.
+
+TECHNIQUE
+Illustration de livre pour enfants haut de gamme. Formes pleines et généreuses,
+contours doux, volumes simplifiés et arrondis. Matière mate, légèrement poudrée,
+avec un grain de papier très fin. Aucun trait d'encre, aucun cerne noir, aucun
+détail superflu.
+PAS de rendu 3D, pas de reflet spéculaire, pas de plastique brillant, pas de
+photoréalisme, pas d'aspect « jouet ». PAS d'aplat vectoriel, pas de flat design,
+pas d'icône, pas de dégradé de bannière.
+
+PALETTE — stricte, aucune couleur en dehors de cette liste
+  bordeaux #5C1A1B · rouge #E2342A · or #D4AF6A · neige #F7F4EF ·
+  givre #8FA8C4 · nuit #0B1220
+Les valeurs intermédiaires s'obtiennent en mélangeant ces six couleurs entre
+elles, jamais en introduisant une teinte nouvelle.
+AUCUN VERT, sous aucune forme : pas de sapin vert, pas de feuillage vert, pas de
+houx vert, pas de ruban vert. Un feuillage se peint en nuit et en givre — une
+masse sombre et froide sous la neige.
+Pas de jaune, pas d'orange, pas de rose, pas de violet, pas de brun chaud, pas de
+turquoise. L'or tient lieu de toute lumière, le bordeaux de toute ombre chaude.
+
+PERSPECTIVE — identique sur tous les objets
+Vue de face, très légère plongée : on voit la face avant et un peu du dessus.
+Aucun objet vu de trois quarts, en contre-plongée, ni en vue aérienne. Tous les
+objets d'une même planche partagent exactement le même angle.
+
+LUMIÈRE — ombrage de forme uniquement
+Éclairage neutre et diffus, à peine plus clair vers le haut. Le modelé décrit le
+volume, il ne raconte rien d'autre.
+AUCUN éclairage de scène coloré : pas de lueur ambre, pas de lumière chaude, pas
+de reflet de feu, pas de rim light, pas de halo, pas de bloom, pas d'éclat.
+La lumière chaude est ajoutée par le code et évolue sur vingt-quatre jours — si
+elle est peinte dans l'image, elle se fige au premier soir.
+Aucune ombre portée sur le fond. Un objet se pose au sol par une petite congère
+blanche à sa base, jamais par une ombre.
+
+CADRAGE ET FICHIER
+Marge généreuse autour de chaque objet : au moins 15 % de sa largeur de vide de
+chaque côté. Aucun objet ne touche un bord.
+Généré à trois fois la taille d'affichage finale, à la plus haute résolution
+disponible.
+Aucun texte, aucun chiffre, aucun logo, aucune signature, aucun filigrane.
+
+MISE EN PLANCHE
+Une seule image contenant 8 objets LARGES, disposés en grille régulière de
+2 colonnes sur 4 rangées — chaque case est environ deux fois plus large que
+haute. Fond : aplat magenta pur #FF00FF parfaitement uni, aucun dégradé, aucune
+texture, aucune ombre portée sur le fond.
+Chaque objet est centré dans sa case, entier, sans toucher la case voisine ni le
+bord de l'image. Aucune bordure, aucun cadre, aucune numérotation.
+
+CONSIGNE PROPRE À CETTE PLANCHE
+Ce sont des plans lointains. Ils doivent être NETTEMENT MOINS DÉTAILLÉS et
+NETTEMENT MOINS CONTRASTÉS que des objets de premier plan : des masses simples,
+des silhouettes, presque des aplats modelés. Aucun détail de roche, aucune
+branche individuelle, aucune texture d'écorce.
+
+LES OBJETS, dans l'ordre de lecture (gauche à droite, rangée par rangée)
+
+1. Un nuage bas, long et cotonneux, couleur neige, creux modelés en givre.
+2. Un nuage court et ramassé, deux bosses arrondies, même matière.
+3. Une traîne de nuage effilochée, très étirée horizontalement, bords fondus.
+4. Un banc de brume bas et très large, givre pâle, contours diffus.
+5. Une chaîne de montagnes lointaine : quatre sommets de hauteurs inégales, corps
+   bleu nuit uni, sommets et versants exposés ourlés de neige. Aucun détail de
+   roche.
+6. Une montagne isolée à un seul sommet, même traitement, un peu plus claire.
+7. Une ligne serrée de sapins d'arrière-plan : silhouettes bleu nuit, sans aucun
+   détail de branche, un simple liseré de neige sur leur crête. JAMAIS VERTES.
+8. Une seconde ligne de sapins, plus basse et plus claire, dans le bleu-gris
+   givre, pour le plan le plus lointain. JAMAIS VERTES.
+
+RAPPEL IMPÉRATIF
+Aucun vert. Aucun ciel, aucun sol, aucun horizon peint : chaque objet est isolé
+sur le fond magenta. Aucun oiseau, aucun personnage, aucune construction.

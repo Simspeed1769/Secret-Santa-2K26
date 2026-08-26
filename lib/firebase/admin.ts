@@ -54,7 +54,26 @@ function getApp(): App {
     return app;
   }
 
-  app = initializeApp({ projectId }); // émulateurs
+  /* Émulateurs.
+   *
+   *  **Sans la ligne qui suit, chaque appel d'API met quarante secondes.**
+   *
+   *  Faute d'identifiants, le SDK Admin cherche des « identifiants applicatifs par
+   *  défaut », et cette recherche commence par interroger le serveur de métadonnées
+   *  de Google Cloud — une adresse qui n'existe que sur une machine Google. Sur un
+   *  poste ordinaire, la requête n'échoue pas : elle **attend l'expiration du
+   *  délai**, et ce n'est qu'ensuite que la réponse part. D'où le
+   *  `MetadataLookupWarning` dans la console, et une page qui semble ne jamais
+   *  charger alors que tout fonctionne.
+   *
+   *  `METADATA_SERVER_DETECTION=none` dit à `gcp-metadata` de ne pas tenter le
+   *  sondage. On ne le pose **que** dans la branche émulateurs : en production, sur
+   *  une vraie machine Google, cette recherche est légitime et nécessaire.
+   *
+   *  Voir node_modules/gcp-metadata/build/src/index.js, METADATA_SERVER_DETECTION. */
+  process.env.METADATA_SERVER_DETECTION ??= 'none';
+
+  app = initializeApp({ projectId });
   return app;
 }
 

@@ -40,7 +40,9 @@ export default function Finale({
     // La guirlande finit de s'allumer d'un coup — y compris les portes jamais ouvertes.
     // Le 24 décembre, tout le monde a sa pleine lumière.
     toutAllumer();
-    play('reveal');
+    // Le carillon plutôt que la révélation d'une porte : ce n'est pas une case
+    // qui s'ouvre, c'est le mois qui se termine.
+    play('carillon');
     haptic('success');
   }, []);
 

@@ -14,12 +14,21 @@
     "shots": "node scripts/shots.mjs",
     "filmstrip": "node scripts/filmstrip.mjs",
     "planche": "node scripts/planche.mjs",
+    "prompt": "node scripts/prompt.mjs",
+    "decoupe": "node scripts/decouper-planche.mjs",
+    "intro": "node scripts/intro-pas.mjs",
     "jeux": "node scripts/jeux.mjs",
     "demo": "node scripts/demo.mjs",
     "arc": "node scripts/arc.mjs",
     "etat": "node scripts/etat-des-lieux.mjs",
     "logo": "node scripts/decouper-logo.mjs",
-    "anneau": "node scripts/anneau-complet.mjs"
+    "anneau": "node scripts/anneau-complet.mjs",
+    "bonnet": "node scripts/decouper-bonnet.mjs",
+    "parcours": "node scripts/parcours.mjs",
+    "sentier": "node scripts/sentier.mjs",
+    "mesurer": "node scripts/mesurer-decor.mjs",
+    "nettoyer": "node scripts/nettoyer-decor.mjs",
+    "bouge": "node scripts/ca-bouge.mjs"
   },
   "dependencies": {
     "firebase": "^12.17.1",

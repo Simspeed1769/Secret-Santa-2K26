@@ -4,30 +4,48 @@ import Image from 'next/image';
 import { useEffect, useRef } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { useAudio } from '@/lib/audio/AudioProvider';
+import { propagerOnde } from '@/lib/vent';
 import { EASE, SPRING } from '@/lib/motion';
+import AnneauTrace from '@/components/intro/AnneauTrace';
 
 /** La séquence d'ouverture — quatre secondes, une fois par session.
  *
- *  Elle raconte **le logo qui se fabrique**, en deux temps.
+ *  Elle raconte **le logo qui se fabrique**, en trois temps.
  *
  *  0.00 → la nuit, un halo qui s'ouvre
- *  0.20 → un trait part du haut et **fait le tour** : la boucle se dessine
- *  1.35 → le tour est bouclé, l'anneau plein prend la place du trait
- *  1.80 → l'anneau étant **entier**, le bonnet tombe du haut et se pose
- *  2.20 → poudrerie à l'impact, un anneau d'or s'ouvre
- *  2.60 → « Secret Forsides » monte
+ *  0.16 → l'anneau se trace, une lumière chaude à son extrémité — et cette
+ *         lumière **éclaire la neige** qui passe devant elle
+ *  1.28 → le tour est bouclé ; la note qui montait se résout
+ *  1.20 → l'anneau étant bientôt entier, le bonnet commence sa chute
+ *  1.62 → contact. Le bonnet ne se pose pas d'un bloc : le corps s'écrase, la
+ *         fourrure se comprime, la pointe fouette, le pompon prend son pendule —
+ *         quatre temps qui se chevauchent sur trois cents millisecondes
+ *  1.62 → l'air est repoussé radialement, une bouffée de poudreuse part de la
+ *         bande de fourrure
+ *  2.46 → **rien.** Une demi-seconde de calme absolu : ni mouvement, ni son
+ *  2.96 → « Secret Forsides » monte
  *  4.00 → tout recule, l'accueil prend la place
  *
- *  Deux versions ont été écartées en chemin, et il vaut la peine de dire pourquoi.
+ *  **La demi-seconde de silence est le seul ajout qui ne coûte rien et se voit.**
+ *  Elle n'allonge pas la séquence : elle est prise sur les temps qui précèdent,
+ *  tous resserrés de quelques dixièmes. Une intro dense est une intro où l'on a
+ *  ménagé un vide — sans lui, la signature arrive dans le sillage du bonnet et
+ *  personne ne la regarde.
+ *
+ *  Trois versions ont été écartées en chemin, et il vaut la peine de dire pourquoi.
  *  La première montrait notre couronne de houx puis le logo par-dessus : on voyait
- *  le raccord, ce n'était pas le même objet qui se transformait. La seconde faisait
+ *  le raccord, ce n'était pas le même objet qui se transformait. La deuxième faisait
  *  arriver en tournant l'anneau **découpé** du logo coiffé — mais cet anneau-là est
  *  rogné de son arc supérieur, celui que le bonnet masquait, et l'œil le voyait
  *  entamé.
  *
- *  Ici l'anneau se dessine d'abord comme un trait qui boucle, puis cède la place au
- *  vrai anneau, complet. Ce n'est qu'une fois entier qu'il reçoit son bonnet : on ne
- *  coiffe pas un objet inachevé.
+ *  La troisième traçait un cercle au dégradé, puis lui substituait l'image du logo
+ *  une fois la boucle fermée. C'était encore deux objets, et le passage de l'un à
+ *  l'autre se voyait : **une substitution ne se cache pas, elle se supprime.**
+ *
+ *  Désormais l'anneau du logo est présent dès la première image, entier, et c'est
+ *  un masque qui le découvre (`AnneauTrace`). Ce qui se trace *est* le logo. Il n'y
+ *  a plus de relais, donc plus de raccord, et l'intro a perdu un temps.
  *
  *  Rien d'autre que `transform`, `opacity` et l'unique `pathLength` toléré par la
  *  règle 4 n'est animé. */
@@ -38,18 +56,57 @@ const DUREE_REDUITE = 900;
 /** La partition, en secondes. Groupée ici pour se relire d'un coup d'œil : c'est
  *  en la dispersant dans le JSX qu'on avait laissé un trou au milieu. */
 const T = {
-  /** Le trait part du haut et fait le tour. */
-  trace: 0.2,
-  /** Le tour est bouclé : le trait cède la place à l'anneau plein. */
-  boucle: 1.35,
-  /** Le bonnet tombe, une fois l'anneau **entier**. */
-  chute: 1.8,
-  impact: 2.2,
-  signature: 2.6,
+  /** Le masque part du haut et fait le tour : l'anneau se découvre. */
+  trace: 0.16,
+  /** Le tour est bouclé. Plus rien ne se substitue à rien — c'est seulement
+   *  l'instant où l'anneau devient entier, et où il s'en aperçoit. */
+  boucle: 1.28,
+  /** Le bonnet quitte le haut du cadre. */
+  chute: 1.2,
+  /** Il touche. **C'est le seul instant qui compte** : tout le reste — les quatre
+   *  parties du bonnet, l'onde, la poudrerie — se cale dessus. */
+  contact: 1.62,
+  /** Le pendule du pompon est retombé. Le calme commence. */
+  calme: 2.46,
+  /** Après une demi-seconde de rien. */
+  signature: 2.96,
 } as const;
 
 /** Durée du tracé, en secondes. */
 const DUREE_TRACE = T.boucle - T.trace;
+
+/** Durée de la chute, en secondes. Un tween et non un ressort : c'est le contact
+ *  qui doit être à l'heure, et un ressort n'a pas d'instant de contact — il a une
+ *  asymptote. Le rebond, lui, n'est pas dans la trajectoire : il est dans
+ *  l'écrasement des parties, ce qui est à la fois plus juste et plus lisible. */
+const DUREE_CHUTE = T.contact - T.chute;
+
+/** Le bonnet se pose en quatre temps qui se chevauchent.
+ *
+ *  **C'est ce décalage — et rien d'autre — qui sépare une animation d'un
+ *  déplacement.** Un objet dont toutes les parties arrivent au même instant est
+ *  un objet rigide, c'est-à-dire un objet sans poids. Soixante millisecondes
+ *  entre deux parties suffisent : c'est en dessous du seuil où l'on compte, et
+ *  au-dessus de celui où l'on sent.
+ *
+ *  Les quatre calques sortent de `scripts/decouper-bonnet.mjs`. Chacun garde son
+ *  point de pivot : le corps s'écrase sur sa base, la fourrure sur la sienne, la
+ *  pointe tourne autour de son attache, le pompon autour du bout de la pointe. */
+const BONNET = {
+  corps: { retard: 0, duree: 0.34, origine: '54% 36%' },
+  fourrure: { retard: 0.06, duree: 0.36, origine: '50% 46%' },
+  pointe: { retard: 0.11, duree: 0.44, origine: '62% 24%' },
+  pompon: { retard: 0.18, duree: 0.66, origine: '80% 33%' },
+} as const;
+
+/** La bouffée de poudreuse qui se détache de la bande de fourrure. Six flocons,
+ *  positions fixes : une intro doit être identique à chaque fois. */
+const POUDRERIE = Array.from({ length: 6 }, (_, i) => ({
+  x: -46 + i * 20 + (i % 2 === 0 ? -8 : 8),
+  y: 16 + (i % 3) * 7,
+  delai: i * 0.022,
+  taille: 4 + (i % 3),
+}));
 
 /** La poudrerie de l'impact : huit éclats en couronne, positions fixes.
  *  Une intro doit être identique à chaque fois — le hasard n'a rien à y faire. */
@@ -69,6 +126,9 @@ export default function IntroSequence({ onDone }: { onDone: () => void }) {
     onDone();
   };
 
+  /** Le point de contact, en coordonnées écran : c'est de là que part l'onde. */
+  const scene = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
     const timers: number[] = [];
     const at = (ms: number, fn: () => void) => timers.push(window.setTimeout(fn, ms));
@@ -79,11 +139,27 @@ export default function IntroSequence({ onDone }: { onDone: () => void }) {
       // Le son ne part que si l'utilisateur a déjà interagi avec le site
       // (rechargement, retour). Sinon la séquence est muette : c'est normal.
       play('whoosh');
-      at(T.boucle * 1000 - 90, () => play('sparkle'));
-      // La cloche tombe **avec** le bonnet : un son en retard sur l'image lui
-      // retire tout son poids.
-      at(T.impact * 1000 - 70, () => play('door'));
+      /* La note monte pendant tout le tracé et **se résout** à la fermeture de la
+         boucle — la résolution est dans le son lui-même (voir `trace` dans
+         lib/audio/engine.ts), il n'y a donc plus de carillon par-dessus. Deux
+         résolutions au même instant n'en font aucune. */
+      at(T.trace * 1000, () => play('trace'));
+      /* L'impact est mat, et il tombe **avec** l'image : un son en retard sur le
+         contact retire tout son poids à la chute. */
+      at(T.contact * 1000 - 40, () => play('door'));
+      /* Rien entre le calme et la signature. C'est la moitié de l'effet. */
       at(T.signature * 1000, () => play('reveal'));
+
+      /* L'impact repousse la neige alentour. On ne fabrique rien pour cela : les
+         ondes de choc de `lib/vent.ts` existent déjà, la neige les écoute déjà, et
+         c'est le même geste physique qu'une porte qui s'ouvre. Un système de plus
+         serait un système de plus à faire vivre. */
+      at(T.contact * 1000, () => {
+        const boite = scene.current?.getBoundingClientRect();
+        if (!boite) return;
+        propagerOnde(boite.x + boite.width / 2, boite.y + boite.height * 0.46, 1.35);
+      });
+
       at(DUREE, finish);
     }
 
@@ -101,7 +177,7 @@ export default function IntroSequence({ onDone }: { onDone: () => void }) {
       transition={{ duration: reduced ? 0.2 : 0.45, ease: EASE.sortie }}
     >
       <div className="relative flex h-full flex-col items-center justify-center gap-10 px-6">
-        <div className="relative grid place-items-center">
+        <div ref={scene} className="relative grid place-items-center">
           {/* Halo : une couche pré-rendue qu'on met à l'échelle, jamais un
               box-shadow animé. */}
           <motion.div
@@ -112,118 +188,214 @@ export default function IntroSequence({ onDone }: { onDone: () => void }) {
               opacity: reduced ? 0.5 : [0, 0.34, 0.6, 0.88],
               scale: reduced ? 1 : [0.4, 0.92, 1.02, 1.16],
             }}
-            transition={{ duration: reduced ? 0.3 : 2.8, ease: EASE.standard }}
+            transition={{ duration: reduced ? 0.3 : 2.3, ease: EASE.standard }}
           />
 
-          {/* PREMIER TEMPS — le cercle se crée.
-              Un trait part du haut et fait le tour, à vitesse constante. Ce n'est
-              ni un balayage vertical ni un rideau horizontal : c'est la boucle
-              elle-même qui se referme, et c'est ce qui fait qu'on voit *un anneau
-              se fabriquer* plutôt qu'une image se dévoiler.
+          {/* PREMIER TEMPS — l'anneau se découvre.
+              Le logo est là dès la première image ; un masque en forme de cercle,
+              calé sur la géométrie **mesurée** de l'anneau (`lib/anneau.ts`), le
+              laisse voir petit à petit. Une lumière chaude marque le front.
 
-              C'est l'unique `pathLength` autorisé du projet (règle 4 de
-              CLAUDE.md) : un seul tracé, une seule seconde, hors de tout scroll. */}
-          {!reduced && (
-            <motion.svg
-              viewBox="0 0 100 100"
-              className={`absolute ${taille} -rotate-90`}
-              fill="none"
-              aria-hidden
-              initial={{ opacity: 1 }}
-              animate={{ opacity: 0 }}
-              transition={{ duration: 0.34, delay: T.boucle }}
-            >
-              <defs>
-                <linearGradient id="traitAnneau" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0%" stopColor="#F0605A" />
-                  <stop offset="55%" stopColor="#E2342A" />
-                  <stop offset="100%" stopColor="#8E1A18" />
-                </linearGradient>
-              </defs>
-              {/* Le tracé est calé sur la géométrie **mesurée** de l'anneau —
-                  centre et rayons calculés par `npm run anneau`. Un cercle
-                  approché laissait voir un saut au moment du relais : le trait
-                  finissait ailleurs que là où l'image commençait. */}
-              <motion.circle
-                cx="48.5"
-                cy="54.6"
-                r="25.7"
-                stroke="url(#traitAnneau)"
-                strokeWidth="13.7"
-                strokeLinecap="round"
-                initial={{ pathLength: 0, opacity: 0 }}
-                animate={{ pathLength: 1, opacity: 1 }}
-                transition={{
-                  pathLength: { duration: DUREE_TRACE, delay: T.trace, ease: EASE.standard },
-                  opacity: { duration: 0.18, delay: T.trace },
-                }}
-              />
-            </motion.svg>
-          )}
-
-          {/* Le relais : l'anneau plein prend la place du trait au moment exact où
-              la boucle se referme. Il est **entier** — pas l'anneau rogné qu'on
-              obtient en retirant le bonnet du logo. */}
+              Il n'y a rien après : le tracé ne cède la place à personne, il
+              *est* déjà l'objet final. */}
           <motion.div
             className={`absolute ${taille}`}
-            initial={{ opacity: 0, scale: reduced ? 1 : 0.94 }}
-            animate={{ opacity: 1, scale: 1 }}
+            initial={{ scale: 1 }}
+            // Le seul accent qui reste à la fermeture de la boucle : l'anneau se
+            // pose d'un souffle. Il remplace l'énergie que donnait autrefois le
+            // relais — sans quoi le tour se bouclerait sans que rien ne le dise.
+            animate={reduced ? { scale: 1 } : { scale: [1, 1.035, 1] }}
             transition={
               reduced
-                ? { duration: 0.4 }
-                : { duration: 0.4, delay: T.boucle, ease: EASE.entree }
+                ? { duration: 0 }
+                : { duration: 0.5, delay: T.boucle - 0.12, times: [0, 0.32, 1], ease: EASE.sortie }
             }
           >
-            <Image
-              src="/logo-anneau-complet.png"
-              alt=""
-              width={268}
-              height={268}
-              priority
-              unoptimized
-              className="h-full w-full object-contain drop-shadow-[0_18px_38px_rgba(0,0,0,0.45)]"
+            <AnneauTrace
+              depart={T.trace}
+              duree={DUREE_TRACE}
+              reduit={reduced}
+              className="h-full w-full"
             />
           </motion.div>
 
-          {/* Le bonnet. Il tombe du haut, dépasse, revient : le dépassement du
-              ressort fait son poids. Il referme l'ouverture de l'anneau, et le
-              logo est complet — ce sont les deux moitiés du même fichier. */}
+          {/* LE BONNET, EN QUATRE TEMPS.
+
+              Le groupe tombe d'un seul mouvement — c'est un objet, il n'arrive pas
+              en morceaux. Ce sont ses **parties** qui se décalent au contact, et
+              chacune a son pivot :
+
+                t+0     le corps touche l'anneau et s'écrase                 (0,92)
+                t+60ms  la bande de fourrure se comprime, puis se détend
+                t+110ms la pointe fouette et rattrape, avec dépassement
+                t+180ms le pompon commence son pendule, trois oscillations amorties
+
+              Les quatre calques sortent du même dessin (`npm run bonnet`) et se
+              recouvrent de quelques pixels : deux calques qui se touchent
+              exactement laissent voir le fond dès qu'ils bougent l'un contre
+              l'autre, et c'est très exactement ce qu'on leur demande ici. */}
           <motion.div
             className={`relative ${taille}`}
             initial={
               reduced
                 ? { opacity: 0, y: 0, scale: 1 }
-                : { opacity: 0, y: -230, scale: 0.78, rotate: -18 }
+                : { opacity: 0, y: -230, scale: 0.82, rotate: -14 }
             }
             animate={{ opacity: 1, y: 0, scale: 1, rotate: 0 }}
             transition={
               reduced
                 ? { duration: 0.4, delay: 0.15 }
-                : { ...SPRING.door, delay: T.chute, opacity: { duration: 0.18, delay: T.chute } }
+                : {
+                    duration: DUREE_CHUTE,
+                    delay: T.chute,
+                    ease: EASE.sortie,
+                    opacity: { duration: 0.16, delay: T.chute },
+                  }
             }
           >
-            <Image
-              src="/logo-bonnet-chapeau.png"
-              alt="Secret Forsides"
-              width={268}
-              height={268}
-              priority
-              unoptimized
-              className="h-full w-full object-contain drop-shadow-[0_16px_30px_rgba(0,0,0,0.4)]"
-            />
-            {/* Le pompon tombe avec le bonnet. Il est un fichier a part parce
-                qu'il devra penduler, mais tant que ce mouvement n'est pas ecrit
-                il ne doit surtout pas manquer a l'image. */}
-            <Image
-              src="/logo-bonnet-pompon.png"
-              alt=""
-              width={268}
-              height={268}
-              priority
-              unoptimized
-              className="absolute inset-0 h-full w-full object-contain"
-            />
+            {/* Le corps du bonnet. Il s'écrase sur sa base et se relève. */}
+            <motion.div
+              className="absolute inset-0"
+              style={{ transformOrigin: BONNET.corps.origine }}
+              initial={false}
+              animate={reduced ? {} : { scaleY: [1, 0.92, 1.02, 1], scaleX: [1, 1.04, 0.99, 1] }}
+              transition={
+                reduced
+                  ? { duration: 0 }
+                  : {
+                      duration: BONNET.corps.duree,
+                      delay: T.contact + BONNET.corps.retard,
+                      times: [0, 0.3, 0.62, 1],
+                      ease: EASE.standard,
+                    }
+              }
+            >
+              <Image
+                src="/logo-bonnet-corps.png"
+                alt=""
+                width={268}
+                height={268}
+                priority
+                unoptimized
+                className="h-full w-full object-contain"
+              />
+            </motion.div>
+
+            {/* La pointe : elle arrive en retard et fouette. C'est la seule partie
+                qui dépasse franchement — une pointe qui s'arrête net est une
+                pointe rigide, donc un bout de carton. */}
+            <motion.div
+              className="absolute inset-0"
+              style={{ transformOrigin: BONNET.pointe.origine }}
+              initial={false}
+              animate={reduced ? {} : { rotate: [0, -13, 5, -2, 0] }}
+              transition={
+                reduced
+                  ? { duration: 0 }
+                  : {
+                      duration: BONNET.pointe.duree,
+                      delay: T.contact + BONNET.pointe.retard,
+                      times: [0, 0.26, 0.55, 0.78, 1],
+                      ease: EASE.standard,
+                    }
+              }
+            >
+              <Image
+                src="/logo-bonnet-pointe.png"
+                alt=""
+                width={268}
+                height={268}
+                priority
+                unoptimized
+                className="h-full w-full object-contain"
+              />
+            </motion.div>
+
+            {/* La bande de fourrure. Elle est molle : elle se comprime plus que le
+                corps, et elle met plus longtemps à se remettre. */}
+            <motion.div
+              className="absolute inset-0"
+              style={{ transformOrigin: BONNET.fourrure.origine }}
+              initial={false}
+              animate={reduced ? {} : { scaleY: [1, 0.87, 1.05, 0.99, 1], scaleX: [1, 1.06, 0.98, 1, 1] }}
+              transition={
+                reduced
+                  ? { duration: 0 }
+                  : {
+                      duration: BONNET.fourrure.duree,
+                      delay: T.contact + BONNET.fourrure.retard,
+                      times: [0, 0.28, 0.56, 0.8, 1],
+                      ease: EASE.standard,
+                    }
+              }
+            >
+              <Image
+                src="/logo-bonnet-fourrure.png"
+                alt="Secret Forsides"
+                width={268}
+                height={268}
+                priority
+                unoptimized
+                className="h-full w-full object-contain"
+              />
+            </motion.div>
+
+            {/* Le pompon : trois oscillations amorties autour du bout de la
+                pointe. Il part le dernier et s'arrête le dernier — c'est lui qui
+                referme la séquence du bonnet, et c'est son immobilité qui ouvre le
+                temps mort. */}
+            <motion.div
+              className="absolute inset-0"
+              style={{ transformOrigin: BONNET.pompon.origine }}
+              initial={false}
+              animate={reduced ? {} : { rotate: [0, 17, -9, 5, -2, 0] }}
+              transition={
+                reduced
+                  ? { duration: 0 }
+                  : {
+                      duration: BONNET.pompon.duree,
+                      delay: T.contact + BONNET.pompon.retard,
+                      times: [0, 0.2, 0.42, 0.62, 0.8, 1],
+                      ease: EASE.standard,
+                    }
+              }
+            >
+              <Image
+                src="/logo-bonnet-pompon.png"
+                alt=""
+                width={268}
+                height={268}
+                priority
+                unoptimized
+                className="h-full w-full object-contain"
+              />
+            </motion.div>
           </motion.div>
+
+          {/* La bouffée de poudreuse : de la neige tassée que la bande de fourrure
+              chasse en se comprimant. Elle part **de la fourrure**, pas du centre,
+              et elle retombe — c'est de la matière, pas une étincelle. */}
+          {!reduced &&
+            POUDRERIE.map((grain, i) => (
+              <motion.span
+                key={`poudre-${i}`}
+                aria-hidden
+                className="pointer-events-none absolute rounded-full bg-neige"
+                style={{ width: grain.taille, height: grain.taille, top: '46%' }}
+                initial={{ opacity: 0, x: 0, y: 0, scale: 0.5 }}
+                animate={{
+                  opacity: [0, 0.85, 0],
+                  x: grain.x,
+                  y: [0, grain.y - 18, grain.y],
+                  scale: [0.5, 1, 0.7],
+                }}
+                transition={{
+                  duration: 0.62,
+                  delay: T.contact + 0.05 + grain.delai,
+                  ease: EASE.sortie,
+                }}
+              />
+            ))}
 
           {/* La poudrerie : la neige que le bonnet fait sauter en se posant. */}
           {!reduced &&
@@ -234,7 +406,7 @@ export default function IntroSequence({ onDone }: { onDone: () => void }) {
                 className="pointer-events-none absolute h-[7px] w-[7px] rounded-full bg-neige"
                 initial={{ opacity: 0, x: 0, y: 0, scale: 0.4 }}
                 animate={{ opacity: [0, 0.95, 0], x: eclat.x, y: eclat.y, scale: [0.4, 1, 0.25] }}
-                transition={{ duration: 0.85, delay: T.impact + eclat.delai, ease: EASE.sortie }}
+                transition={{ duration: 0.8, delay: T.contact + eclat.delai, ease: EASE.sortie }}
               />
             ))}
 
@@ -247,7 +419,7 @@ export default function IntroSequence({ onDone }: { onDone: () => void }) {
               style={{ width: 206, height: 206 }}
               initial={{ opacity: 0, scale: 0.5 }}
               animate={{ opacity: [0, 0.72, 0], scale: [0.5, 1.5, 1.78] }}
-              transition={{ duration: 0.9, delay: T.impact, ease: EASE.sortie }}
+              transition={{ duration: 0.82, delay: T.contact, ease: EASE.sortie }}
             />
           )}
         </div>

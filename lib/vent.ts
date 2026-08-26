@@ -95,6 +95,17 @@ export function avancerOndes(dt: number): void {
   }
 }
 
+/** Une onde est-elle en cours ?
+ *
+ *  Sert de garde : les objets du décor qui ne réagissent qu'aux ondes — les
+ *  cadeaux, la canne — n'ont aucune raison de mesurer quoi que ce soit le reste du
+ *  temps, c'est-à-dire quasiment tout le temps. Six comparaisons contre une
+ *  lecture de rectangle par objet et par image, le calcul est vite fait. */
+export function ondeActive(): boolean {
+  for (const o of ondes) if (o.vie > 0) return true;
+  return false;
+}
+
 /** Impulsion subie par un point donné, à cette frame. Écrit dans `sortie`.
  *
  *  On ne renvoie pas d'objet : cette fonction est appelée une fois par flocon et par

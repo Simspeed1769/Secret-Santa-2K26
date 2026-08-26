@@ -3,10 +3,27 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { burst } from '@/components/fx/GoldBurst';
+import {
+  BoutonJeu,
+  Chassis,
+  EcranConsigne,
+  EcranFin,
+  Piece,
+  Plateau,
+} from '@/components/games/chassis';
 import { play } from '@/lib/audio/engine';
 import { haptic } from '@/lib/haptics';
+import {
+  APPUI,
+  CASCADE,
+  evenementDuCoup,
+  retour,
+  TAMPON,
+  VISUELS,
+  type Evenement,
+} from '@/lib/games/grammaire';
 import { EASE, SPRING } from '@/lib/motion';
-import type { GameProps } from '@/lib/games/types';
+import { LIBELLES_DIFFICULTE, type GameProps } from '@/lib/games/types';
 
 /** Sudoku 6 × 6 — deuxième jeu du catalogue.
  *
@@ -201,19 +218,23 @@ interface Reglage {
   indices: number;
   /** Durée en secondes sans aucune pénalité de temps. */
   confort: number;
-  libelle: string;
 }
 
 const REGLAGES: Record<GameProps['difficulty'], Reglage> = {
-  facile: { indices: 20, confort: 150, libelle: 'Facile' },
-  normal: { indices: 16, confort: 210, libelle: 'Normal' },
-  difficile: { indices: 12, confort: 270, libelle: 'Difficile' },
+  facile: { indices: 20, confort: 150 },
+  normal: { indices: 16, confort: 210 },
+  difficile: { indices: 12, confort: 270 },
 };
 
 /** Bornes du score. Terminer la grille ne descend jamais sous le plancher : c'est un
  *  calendrier de l'Avent, pas un concours. */
 const PENALITE_TEMPS_MAX = 45;
 const PENALITE_CONFLIT_MAX = 15;
+
+/** L'éclat d'une unité bouclée : sa durée, et le décalage d'une case à la suivante.
+ *  Cinquante-cinq millisecondes de balayage — assez pour qu'on voie la vague partir
+ *  de la case qu'on vient de poser, trop peu pour qu'on l'attende. */
+const ECLAT = { duree: 0.62, balayage: 0.055 } as const;
 const PLANCHER = 40;
 /** Une seconde sur six au-delà du confort coûte un point. */
 const SECONDES_PAR_POINT = 6;
@@ -233,7 +254,6 @@ export default function Sudoku({
   onQuit,
   difficulty,
   reducedMotion,
-  muted,
 }: GameProps) {
   const reglage = REGLAGES[difficulty];
 
@@ -244,15 +264,36 @@ export default function Sudoku({
   const [notes, setNotes] = useState<number[]>(() => new Array<number>(CASES).fill(0));
   const [selection, setSelection] = useState<number | null>(null);
   const [annotation, setAnnotation] = useState(false);
-  const [secousse, setSecousse] = useState<number | null>(null);
+  /** Le signal du coup, posé sur une case : quelle case, quel événement. */
+  const [signal, setSignal] = useState<{ cases: number[]; evenement: Evenement } | null>(null);
   const [conflits, setConflits] = useState(0);
   const [duree, setDuree] = useState(0);
-  const [scoreAffiche, setScoreAffiche] = useState(0);
+  /** La série, ici, ce sont les chiffres posés d'affilée sans conflit. Une grille
+   *  menée sans faute allume donc les braises et les garde allumées : c'est
+   *  exactement ce qu'on veut récompenser dans un sudoku. */
+  const [serie, setSerie] = useState(0);
+  /** La case sous le doigt.
+   *
+   *  Les trente-six cases ne passent pas par <BoutonJeu> : chacune porte déjà son
+   *  entrée en diagonale, sa mise en valeur et son signal, et deux composants qui
+   *  animent la même échelle se marchent dessus. L'article « appui » est donc
+   *  appliqué ici à la main — mais avec les constantes de la grammaire, jamais des
+   *  valeurs recopiées à l'œil. */
+  const [enfoncee, setEnfoncee] = useState<number | null>(null);
 
-  const zone = useRef<HTMLDivElement>(null);
   const cellules = useRef<(HTMLButtonElement | null)[]>([]);
+  /** La grille a-t-elle fini de s'assembler ?
+   *
+   *  Le retard de la cascade vit dans la transition d'échelle de chaque case. Sans
+   *  ce drapeau, relâcher une case du coin bas-droit la ferait remonter quatre
+   *  cents millisecondes plus tard — l'entrée du plateau punirait le premier geste. */
+  const entreeFaite = useRef(false);
   const departRef = useRef(0);
   const secousseRef = useRef(0);
+  const eclatRef = useRef(0);
+
+  /** L'unité qui vient d'être bouclée, et qu'on illumine. */
+  const [eclat, setEclat] = useState<{ cases: number[]; coup: number }>({ cases: [], coup: 0 });
 
   /* -------------------------------------------------------------- calculs --- */
 
@@ -303,49 +344,53 @@ export default function Sudoku({
 
   useEffect(() => () => window.clearTimeout(secousseRef.current), []);
 
-  /* -------------------------------------------- décompte du score en fin ---- */
-
   useEffect(() => {
-    if (phase !== 'fin') return;
-    if (reducedMotion) {
-      setScoreAffiche(score);
-      return;
-    }
-    let courant = 0;
-    const pas = window.setInterval(() => {
-      courant += Math.max(1, Math.round(score / 24));
-      if (courant >= score) {
-        courant = score;
-        window.clearInterval(pas);
-        const rect = zone.current?.getBoundingClientRect();
-        if (rect) burst(rect.x + rect.width / 2, rect.y + rect.height * 0.35, 46);
-        play('sparkle');
-      }
-      setScoreAffiche(courant);
-    }, 28);
-    return () => window.clearInterval(pas);
-  }, [phase, score, reducedMotion]);
+    if (phase !== 'jeu') return;
+    const pose = window.setTimeout(() => {
+      entreeFaite.current = true;
+    }, 700);
+    return () => window.clearTimeout(pose);
+  }, [phase]);
 
   /* --------------------------------------------------------- interactions --- */
 
-  /** Le tremblement dit « regardez ici », pas « recommencez ». Il dure moins d'une
-   *  demi-seconde et le chiffre reste en place. */
-  const trembler = useCallback(
-    (i: number) => {
+  /** Compter le coup, et le dire.
+   *
+   *  Deux registres, parce qu'un sudoku n'est pas un quiz : un chiffre posé sans
+   *  faute n'est pas un exploit — il nourrit la série **en silence**. On ne sonne
+   *  que ce qui mérite un verdict : une unité bouclée, ou un conflit. Sans cette
+   *  retenue, vingt placements propres joueraient vingt arpèges et la récompense
+   *  ne vaudrait plus rien.
+   *
+   *  Le signal visuel, lui, se pose sur la case elle-même — pas dans un <Signal>
+   *  autour de chaque cellule : trente-six enveloppes de deux couches chacune pour
+   *  une secousse qui n'en concerne jamais qu'une seule serait un mauvais marché.
+   *  Ce sont les mêmes valeurs, lues dans la même table. */
+  const signaler = useCallback(
+    (cibles: number | number[], juste: boolean, discret = false) => {
+      const cases = Array.isArray(cibles) ? cibles : [cibles];
+      const apres = juste ? serie + 1 : 0;
+      const evenement = evenementDuCoup(juste, apres, serie);
+      setSerie(apres);
+
+      if (discret) return;
+      retour(evenement, apres);
+
       if (reducedMotion) return;
       window.clearTimeout(secousseRef.current);
-      setSecousse(null);
-      // Une frame de repos, sinon deux conflits d'affilée sur la même case ne rejouent pas.
-      window.requestAnimationFrame(() => setSecousse(i));
-      secousseRef.current = window.setTimeout(() => setSecousse(null), 480);
+      setSignal(null);
+      // Une frame de repos, sinon deux coups d'affilée sur la même case ne rejouent pas.
+      window.requestAnimationFrame(() => setSignal({ cases, evenement }));
+      secousseRef.current = window.setTimeout(
+        () => setSignal(null),
+        VISUELS[evenement].duree * 1000 + 60,
+      );
     },
-    [reducedMotion],
+    [serie, reducedMotion],
   );
 
   const choisir = useCallback((i: number) => {
     setSelection(i);
-    play('tap');
-    haptic('tap');
   }, []);
 
   const poser = useCallback(
@@ -372,8 +417,6 @@ export default function Sudoku({
           suite[i] = suite[i] ^ bit(chiffre);
           return suite;
         });
-        play('tap');
-        haptic('tap');
         return;
       }
 
@@ -391,19 +434,20 @@ export default function Sudoku({
       setValeurs(suivant);
       setNotes(suiteNotes);
 
-      if (suivant[i] === 0) {
-        play('tap');
-        haptic('tap');
-        return;
-      }
+      // Effacer n'est pas un coup : ni verdict, ni série.
+      if (suivant[i] === 0) return;
 
-      const fautif = VOISINS[i].some((j) => suivant[j] === chiffre);
-      if (fautif) {
+      /* La case fautive **et ses complices** tremblent ensemble.
+       *
+       *  Un sudoku n'a pas de case fausse tout seule : il a des paires. Ne faire
+       *  trembler que la dernière posée laisserait le joueur chercher où est
+       *  l'autre — alors que c'est précisément ce qu'il doit voir, et tout de
+       *  suite. Les deux, ou les trois, tremblent du même mouvement au même
+       *  instant : c'est ce qui transforme un signal d'erreur en indication. */
+      const complices = VOISINS[i].filter((j) => suivant[j] === chiffre);
+      if (complices.length > 0) {
         setConflits((c) => c + 1);
-        trembler(i);
-        play('wrong');
-        // Sans le son, l'haptique doit porter le message à elle seule.
-        haptic(muted ? 'open' : 'error');
+        signaler([i, ...complices], false);
         return;
       }
 
@@ -413,33 +457,44 @@ export default function Sudoku({
       if (complete && saine) {
         setDuree(Math.round((Date.now() - departRef.current) / 1000));
         setSelection(null);
+        signaler(i, true, true);
         setPhase('fin');
-        play('reveal');
-        haptic('success');
         return;
       }
 
-      // Une ligne, une colonne ou une région bouclée sans faute mérite mieux qu'un clic.
-      const unite = UNITES[i].some(
+      /* Une ligne, une colonne ou une région bouclée sans faute **s'illumine et
+         retombe**. C'est la petite récompense qui fait tenir six minutes sur une
+         grille : sans elle, on ne gagne rien avant la toute dernière case, et six
+         minutes sans rien gagner est long.
+
+         L'éclat balaie l'unité case par case, dans son ordre de lecture — un
+         allumage d'un bloc serait un changement de couleur ; un balayage est un
+         geste, et il désigne au passage l'unité qu'on vient de terminer. */
+      const bouclee = UNITES[i].find(
         (cases) =>
           cases.every((j) => suivant[j] !== 0) &&
           new Set(cases.map((j) => suivant[j])).size === COTE,
       );
 
-      if (unite) {
-        play('correct');
-        haptic('success');
+      if (bouclee) {
+        signaler(i, true);
         if (!reducedMotion) {
+          setEclat({ cases: bouclee, coup: Date.now() });
+          window.clearTimeout(eclatRef.current);
+          eclatRef.current = window.setTimeout(
+            () => setEclat({ cases: [], coup: 0 }),
+            (ECLAT.duree + (COTE - 1) * ECLAT.balayage) * 1000 + 80,
+          );
           const rect = cellules.current[i]?.getBoundingClientRect();
           if (rect) burst(rect.x + rect.width / 2, rect.y + rect.height / 2, 22);
         }
         return;
       }
 
-      play('tap');
-      haptic('tap');
+      // Un chiffre juste, sans unité bouclée : la série avance, sans un bruit.
+      signaler(i, true, true);
     },
-    [phase, selection, valeurs, notes, annotation, partie.donnees, muted, reducedMotion, trembler],
+    [phase, selection, valeurs, notes, annotation, partie.donnees, reducedMotion, signaler],
   );
 
   const effacer = useCallback(() => {
@@ -460,13 +515,11 @@ export default function Sudoku({
       suite[i] = 0;
       return suite;
     });
-    play('tap');
-    haptic('tap');
   }, [phase, selection, partie.donnees]);
 
   const basculerNotes = useCallback(() => {
     setAnnotation((a) => !a);
-    play('tap');
+    // Un mode qui change mérite mieux qu'un tap : c'est l'outil qui change de main.
     haptic('open');
   }, []);
 
@@ -506,41 +559,17 @@ export default function Sudoku({
 
   if (phase === 'pret') {
     return (
-      <div className="flex flex-col gap-6">
-        <div>
-          <p className="font-display text-[11.5px] uppercase tracking-[0.32em] text-or/85">
-            Jeu · {reglage.libelle}
-          </p>
-          <h2 className="mt-2 font-display text-[27px] leading-tight text-neige">Sudoku 6 × 6</h2>
-          <p className="mt-3 text-[15px] leading-relaxed text-neige/85">
-            Chaque ligne, chaque colonne et chaque bloc de six cases reçoit les chiffres 1 à 6, une
-            fois chacun. Touchez une case puis un chiffre ; le mode notes sert à poser les
-            hypothèses avant de trancher.
-          </p>
-        </div>
-
-        <motion.button
-          type="button"
-          onClick={() => {
-            setPhase('jeu');
-            play('reveal');
-            haptic('open');
-          }}
-          whileTap={{ scale: 0.97 }}
-          transition={SPRING.micro}
-          className="h-[56px] rounded-[14px] bg-linear-to-b from-rouge-clair to-rouge font-semibold text-neige"
-        >
-          Commencer
-        </motion.button>
-
-        <button
-          type="button"
-          onClick={onQuit}
-          className="mx-auto min-h-[44px] px-2 text-[13.5px] text-neige/55 underline-offset-4 hover:text-neige hover:underline"
-        >
-          Plus tard
-        </button>
-      </div>
+      <EcranConsigne
+        titre="Sudoku 6 × 6"
+        difficulte={difficulty}
+        onCommencer={() => setPhase('jeu')}
+        onQuit={onQuit}
+        reducedMotion={reducedMotion}
+      >
+        Chaque ligne, chaque colonne et chaque bloc de six cases reçoit les chiffres 1 à 6, une fois
+        chacun. Touchez une case puis un chiffre ; le mode notes sert à poser les hypothèses avant
+        de trancher.
+      </EcranConsigne>
     );
   }
 
@@ -548,50 +577,17 @@ export default function Sudoku({
 
   if (phase === 'fin') {
     return (
-      <div ref={zone} className="flex flex-col items-center gap-6 py-2 text-center">
-        <p className="font-display text-[11.5px] uppercase tracking-[0.32em] text-or/85">
-          Grille résolue
-        </p>
-
-        <div className="relative grid place-items-center">
-          <div aria-hidden className="halo-or absolute -inset-12 rounded-full opacity-70" />
-          <motion.p
-            className="relative font-display text-[72px] leading-none texte-or"
-            initial={reducedMotion ? {} : { scale: 0.7, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={SPRING.pop}
-          >
-            {scoreAffiche}
-          </motion.p>
-          <p className="relative mt-1 text-[13px] tracking-[0.2em] text-givre uppercase">sur 100</p>
-        </div>
-
-        <div className="flex w-full justify-center gap-3">
-          {[
-            { valeur: enTemps(duree), libelle: 'temps' },
-            { valeur: `${conflits}`, libelle: conflits > 1 ? 'conflits' : 'conflit' },
-            { valeur: reglage.libelle, libelle: 'difficulté' },
-          ].map((carte) => (
-            <div
-              key={carte.libelle}
-              className="flex-1 rounded-[14px] border border-neige/10 bg-neige/[0.04] px-2 py-3"
-            >
-              <p className="font-display text-[20px] leading-none text-neige">{carte.valeur}</p>
-              <p className="mt-1.5 text-[11px] leading-tight text-givre">{carte.libelle}</p>
-            </div>
-          ))}
-        </div>
-
-        <motion.button
-          type="button"
-          onClick={() => onComplete(score)}
-          whileTap={{ scale: 0.97 }}
-          transition={SPRING.micro}
-          className="h-[54px] w-full rounded-[14px] bg-linear-to-b from-rouge-clair to-rouge font-semibold text-neige"
-        >
-          Valider la case
-        </motion.button>
-      </div>
+      <EcranFin
+        entete="Grille résolue"
+        score={score}
+        cartes={[
+          { valeur: enTemps(duree), libelle: 'temps' },
+          { valeur: `${conflits}`, libelle: conflits > 1 ? 'conflits' : 'conflit' },
+          { valeur: LIBELLES_DIFFICULTE[difficulty], libelle: 'difficulté' },
+        ]}
+        onComplete={onComplete}
+        reducedMotion={reducedMotion}
+      />
     );
   }
 
@@ -602,17 +598,18 @@ export default function Sudoku({
   const regionActive = selection === null ? -1 : regionDe(selection);
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex items-baseline justify-between">
-        <span className="font-display text-[22px] leading-none text-neige">{enTemps(duree)}</span>
-        <span className="text-[13px] text-givre">
-          {restantes} {restantes > 1 ? 'cases' : 'case'} à remplir
-        </span>
-      </div>
-
+    <Chassis
+      etape={enTemps(duree)}
+      avancement={(CASES - restantes) / CASES}
+      compteur={{ valeur: `${score}`, libelle: 'sur 100' }}
+      serie={serie}
+      onQuit={onQuit}
+      reducedMotion={reducedMotion}
+    >
+      <Plateau className="flex flex-col gap-4">
       {/* La grille. Six colonnes qui se partagent la largeur : sur 390 px, une case
           fait environ 54 px et le chiffre reste lisible à bout de bras. */}
-      <div className="rounded-[16px] border border-neige/12 bg-neige/[0.03] p-1.5">
+      <Piece reducedMotion={reducedMotion} className="rounded-[16px] border border-neige/12 bg-neige/[0.03] p-1.5">
         <div className="grid grid-cols-6 gap-[3px]">
           {valeurs.map((valeur, i) => {
             const l = ligneDe(i);
@@ -625,7 +622,13 @@ export default function Sudoku({
             // Damier des régions : deux teintes suffisent à lire les six blocs.
             const damier = (((l / REGION_H) | 0) + ((c / REGION_L) | 0)) % 2 === 0;
             const note = notes[i];
-            const entree = Math.min(0.34, (l + c) * 0.022);
+            // La grille s'assemble en diagonale, à la cadence commune : le regard
+            // suit la vague du coin haut-gauche vers le bas-droit.
+            const entree = Math.min(0.4, (l + c) * CASCADE);
+            const sig = signal?.cases.includes(i) ? VISUELS[signal.evenement] : null;
+            // Rang de la case dans l'unité qui vient d'être bouclée : c'est lui qui
+            // décale l'éclat de proche en proche.
+            const rangEclat = eclat.cases.indexOf(i);
 
             return (
               <motion.button
@@ -637,20 +640,36 @@ export default function Sudoku({
                 onClick={() => choisir(i)}
                 aria-label={`Ligne ${l + 1}, colonne ${c + 1}${valeur === 0 ? ', vide' : `, ${valeur}`}`}
                 aria-pressed={choisie}
-                whileTap={{ scale: 0.94 }}
+                onPointerDown={() => {
+                  setEnfoncee(i);
+                  play('tap');
+                  haptic('tap');
+                }}
+                onPointerUp={() => setEnfoncee(null)}
+                onPointerLeave={() => setEnfoncee(null)}
+                onPointerCancel={() => setEnfoncee(null)}
                 initial={reducedMotion ? {} : { opacity: 0, scale: 0.86 }}
                 animate={{
                   opacity: 1,
-                  scale: 1,
-                  x: secousse === i ? [0, -6, 6, -4, 4, 0] : 0,
+                  scale: sig ? sig.echelle : enfoncee === i && !reducedMotion ? APPUI.echelle : 1,
+                  x: sig ? sig.secousse : 0,
+                  y: sig ? sig.poussee : 0,
                 }}
                 transition={{
                   opacity: { duration: 0.22, ease: EASE.entree, delay: entree },
-                  scale: { ...SPRING.pop, delay: entree },
-                  x: { duration: 0.36, ease: EASE.standard },
+                  scale:
+                    enfoncee === i
+                      ? APPUI.enfoncement
+                      : sig
+                        ? { duration: sig.duree, ease: EASE.standard }
+                        : entreeFaite.current
+                          ? APPUI.relachement
+                          : { ...SPRING.pop, delay: entree },
+                  x: { duration: sig?.duree ?? 0.36, ease: EASE.standard },
+                  y: { duration: sig?.duree ?? 0.36, ease: EASE.standard },
                 }}
                 className={`relative grid aspect-square place-items-center overflow-hidden rounded-[9px] border ${
-                  choisie ? 'border-or/60' : fautif ? 'border-rouge/45' : 'border-neige/[0.07]'
+                  choisie ? 'border-or/60' : fautif ? 'border-givre/50' : 'border-neige/[0.07]'
                 } ${damier ? 'bg-neige/[0.115]' : 'bg-neige/[0.02]'}`}
               >
                 {/* La mise en valeur est une couche d'opacité : ni couleur ni ombre animée. */}
@@ -661,14 +680,50 @@ export default function Sudoku({
                   transition={{ duration: 0.16, ease: EASE.standard }}
                 />
 
+                {/* L'éclat de l'unité bouclée : il monte et retombe, une case après
+                    l'autre. Une seconde couche, parce que la première dit « ici », et
+                    que celle-ci dit « c'est fini » — deux informations qui peuvent
+                    tomber en même temps. */}
+                <motion.span
+                  aria-hidden
+                  className="absolute inset-0 bg-or-clair"
+                  initial={false}
+                  animate={{ opacity: rangEclat >= 0 ? [0, 0.55, 0] : 0 }}
+                  transition={
+                    rangEclat >= 0
+                      ? {
+                          duration: ECLAT.duree,
+                          delay: rangEclat * ECLAT.balayage,
+                          times: [0, 0.3, 1],
+                          ease: EASE.standard,
+                        }
+                      : { duration: 0.2 }
+                  }
+                />
+
                 {valeur !== 0 ? (
+                  /* Le chiffre est posé comme un **tampon** : il arrive trop grand,
+                     s'écrase sous la pression, puis se relève à sa taille. Trois
+                     images clés au lieu d'un ressort — un ressort monte vers sa
+                     cible, un tampon la dépasse par le haut et l'écrase par le bas,
+                     et c'est cet écrasement qui donne la main qui appuie. */
                   <motion.span
                     key={valeur}
-                    initial={reducedMotion ? {} : { scale: 0.5, opacity: 0 }}
-                    animate={{ scale: 1, opacity: 1 }}
-                    transition={SPRING.pop}
+                    initial={reducedMotion ? {} : { scale: TAMPON.echelles[0], opacity: 0 }}
+                    animate={{ scale: reducedMotion ? 1 : [...TAMPON.echelles], opacity: 1 }}
+                    transition={
+                      reducedMotion
+                        ? { duration: 0.14 }
+                        : {
+                            scale: { duration: TAMPON.duree, times: [0, 0.45, 1], ease: EASE.standard },
+                            opacity: { duration: 0.12 },
+                          }
+                    }
+                    /* Un conflit vire au givre, jamais au rouge : notre rouge est
+                       un rouge de fête, et le dépenser pour dire « non » le viderait
+                       de son sens dans les vingt-trois autres cases. */
                     className={`relative font-display text-[23px] leading-none ${
-                      fautif ? 'text-rouge-clair' : donnee ? 'text-neige' : 'text-or-clair'
+                      fautif ? 'text-givre' : donnee ? 'text-neige' : 'text-or-clair'
                     }`}
                   >
                     {valeur}
@@ -687,61 +742,54 @@ export default function Sudoku({
             );
           })}
         </div>
-      </div>
+      </Piece>
 
       {/* Pavé numérique : six cibles de 64 px, toutes atteignables au pouce. */}
-      <div className="grid grid-cols-3 gap-2">
-        {CHIFFRES.map((chiffre) => (
-          <motion.button
+      <Plateau className="grid grid-cols-3 gap-2">
+        {CHIFFRES.map((chiffre, rang) => (
+          <BoutonJeu
             key={chiffre}
-            type="button"
-            onClick={() => poser(chiffre)}
-            whileTap={{ scale: 0.94 }}
-            transition={SPRING.micro}
+            onPress={() => poser(chiffre)}
+            reducedMotion={reducedMotion}
+            cascade
+            respire
+            index={rang}
+            ton="nu"
             aria-label={`Poser le ${chiffre}`}
-            className={`grid h-[64px] place-items-center rounded-[14px] border font-display text-[24px] ${
+            className={`grid h-[64px] w-full place-items-center rounded-[14px] border font-display text-[24px] ${
               annotation
                 ? 'border-givre/35 bg-givre/10 text-givre'
                 : 'border-neige/12 bg-neige/5 text-neige'
             } ${epuises[chiffre] >= COTE ? 'opacity-40' : ''}`}
           >
             {chiffre}
-          </motion.button>
+          </BoutonJeu>
         ))}
-      </div>
+      </Plateau>
 
-      <div className="grid grid-cols-2 gap-2">
-        <motion.button
-          type="button"
-          onClick={basculerNotes}
-          whileTap={{ scale: 0.94 }}
-          transition={SPRING.micro}
+      <Piece reducedMotion={reducedMotion} className="grid grid-cols-2 gap-2">
+        <BoutonJeu
+          onPress={basculerNotes}
+          reducedMotion={reducedMotion}
+          ton="nu"
           aria-pressed={annotation}
-          className={`grid h-[64px] place-items-center rounded-[14px] border text-[15px] font-semibold ${
+          className={`grid h-[64px] w-full place-items-center rounded-[14px] border text-[15px] font-semibold ${
             annotation ? 'border-or/50 bg-or/12 text-or' : 'border-neige/12 bg-neige/5 text-givre'
           }`}
         >
           Notes
-        </motion.button>
+        </BoutonJeu>
 
-        <motion.button
-          type="button"
-          onClick={effacer}
-          whileTap={{ scale: 0.94 }}
-          transition={SPRING.micro}
-          className="grid h-[64px] place-items-center rounded-[14px] border border-neige/12 bg-neige/5 text-[15px] font-semibold text-givre"
+        <BoutonJeu
+          onPress={effacer}
+          reducedMotion={reducedMotion}
+          ton="nu"
+          className="grid h-[64px] w-full place-items-center rounded-[14px] border border-neige/12 bg-neige/5 text-[15px] font-semibold text-givre"
         >
           Effacer
-        </motion.button>
-      </div>
-
-      <button
-        type="button"
-        onClick={onQuit}
-        className="mx-auto min-h-[44px] px-2 text-[13px] text-neige/45 underline-offset-4 hover:text-neige/80 hover:underline"
-      >
-        Abandonner
-      </button>
-    </div>
+        </BoutonJeu>
+      </Piece>
+      </Plateau>
+    </Chassis>
   );
 }

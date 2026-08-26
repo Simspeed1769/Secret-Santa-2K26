@@ -8,6 +8,7 @@ import Guirlande from '@/components/calendar/Guirlande';
 import Ruban from '@/components/calendar/Ruban';
 import Motifs from '@/components/calendar/Motifs';
 import Chalet from '@/components/calendar/Chalet';
+import Horizon from '@/components/calendar/Horizon';
 import LogoBonnet from '@/components/accueil/LogoBonnet';
 import ChoixDuJour from '@/components/admin/ChoixDuJour';
 import { computeTrail, litPath } from '@/components/calendar/trail';
@@ -19,6 +20,7 @@ import { useAuth } from '@/components/auth/AuthProvider';
 import { useAudio } from '@/lib/audio/AudioProvider';
 import { apiFetch } from '@/lib/firebase/client';
 import { finaleDejaVu, lancerFinale, terminerFinale } from '@/lib/finale';
+import { haptic } from '@/lib/haptics';
 import { poserLumieres } from '@/lib/lumiere';
 import { ecouterSecousse, ecouterSecousseMolette } from '@/lib/secousse';
 import { palierFranchi, type Seuil } from '@/lib/paliers';
@@ -73,6 +75,10 @@ export default function Calendar() {
   const [pouls, setPouls] = useState<ProgressionPersonnelle | null>(null);
 
   const conteneur = useRef<HTMLDivElement>(null);
+  // La feuille de parcours se déplie depuis sa pastille. On mesure celle-ci au
+  // moment du geste : plus tard, la feuille la recouvre et la page a pu défiler.
+  const pastilleParcours = useRef<HTMLButtonElement>(null);
+  const originePastille = useRef<DOMRect | null>(null);
   const centreFait = useRef(false);
   const arretFinale = useRef<(() => void) | null>(null);
   // Passe a vrai a la fermeture d'un contenu : le palier se joue au rafraichissement.
@@ -180,7 +186,9 @@ export default function Calendar() {
       void charger().then(() => {
         if (suivant <= 24) {
           setDegel(suivant);
-          play('lock');
+          // Une cloche grave, et le givre qui craque par-dessus. C'est un
+          // passage d'un jour à l'autre, pas une récompense.
+          play('minuit');
           window.setTimeout(() => setDegel(null), 2600);
         }
       });
@@ -274,8 +282,21 @@ export default function Calendar() {
           void charger();
           return;
         }
+        // Un seul message pour tous les échecs envoyait chercher un contenu
+        // manquant alors que le serveur avait simplement lâché : on distingue
+        // donc les trois causes, parce qu'elles n'appellent pas le même geste.
+        if (res.status === 401) {
+          setErreur('Votre session a expiré. Reconnectez-vous.');
+          return;
+        }
+        if (res.status === 404) {
+          setErreur("Ce jour n'a pas encore de contenu.");
+          return;
+        }
         if (!res.ok) {
-          setErreur('Le contenu du jour est introuvable.');
+          // Le code de statut est dit : c'est lui qui distingue un serveur tombé
+          // d'un contenu absent, et c'est la première question qu'on nous posera.
+          setErreur(`Le contenu n'a pas pu être chargé (erreur ${res.status}). Réessayez dans un instant.`);
           return;
         }
         setContenu((await res.json()) as DayContent);
@@ -426,10 +447,21 @@ export default function Calendar() {
               </div>
             )}
 
+            {/* La pastille et la feuille sont le même verre : celle-là se déplie en
+                celle-ci. On lui prend donc son rectangle avant de l'ouvrir. */}
             <motion.button
+              ref={pastilleParcours}
               type="button"
-              onClick={() => setParcours(true)}
-              whileTap={{ scale: 0.97 }}
+              onClick={() => {
+                originePastille.current =
+                  pastilleParcours.current?.getBoundingClientRect() ?? null;
+                play('tap');
+                haptic('tap');
+                setParcours(true);
+              }}
+              // 0.94 comme partout ailleurs : à 0.97 l'enfoncement se voyait à peine,
+              // et un geste qu'on ne sent pas partir se lit comme un geste téléporté.
+              whileTap={{ scale: 0.94 }}
               transition={SPRING.micro}
               className="verre mt-3 flex min-h-[44px] items-center gap-2 rounded-full px-4 text-[13px] text-neige"
             >
@@ -446,10 +478,19 @@ export default function Calendar() {
           className="relative mx-auto w-full max-w-[var(--largeur-colonne)]"
           style={{ height: trail?.height ?? 600 }}
         >
-          {/* Le ruban puis les motifs, sous la guirlande et sous les portes :
-              c'est du décor, il ne doit jamais passer devant une cible. */}
+          {/* L'arrière-plan d'abord — montagnes, lignes d'arbres, nuages — puis le
+              ruban, puis les motifs. Tout cela vit sous la guirlande et sous les
+              portes : c'est du décor, il ne doit jamais passer devant une cible. */}
+          {trail && <Horizon largeur={largeur} yHorizon={trail.yHorizon} />}
           {trail && <Ruban path={trail.pathRuban} largeur={largeur} hauteur={trail.height} />}
-          {trail && <Motifs positions={trail.positions} largeur={largeur} />}
+          {trail && (
+            <Motifs
+              positions={trail.positions}
+              largeur={largeur}
+              yHorizon={trail.yHorizon}
+              jourCourant={state?.currentDay ?? 0}
+            />
+          )}
 
           {/* Le chalet, au bout. Il est la des le premier soir, sombre : on peut
               descendre le regarder de loin le 1er decembre, et c'est ce qui
@@ -594,7 +635,13 @@ export default function Calendar() {
       </div>
 
       <AnimatePresence>
-        {parcoursOuvert && <ProgressionSheet key="parcours" onClose={() => setParcours(false)} />}
+        {parcoursOuvert && (
+          <ProgressionSheet
+            key="parcours"
+            origine={originePastille.current}
+            onClose={() => setParcours(false)}
+          />
+        )}
 
         {palier && (
           <Palier key={palier.cle} seuil={palier} onFini={() => setPalier(null)} />

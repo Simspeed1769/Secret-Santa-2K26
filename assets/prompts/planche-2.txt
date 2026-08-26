@@ -1,0 +1,80 @@
+CONTEXTE
+Ces objets décorent un calendrier de l'Avent web. Un large ruban de neige crème
+serpente du bas vers le haut d'une page sombre ; les objets se posent de part et
+d'autre du ruban, jamais dessus. Ils sont vus petits — 40 à 140 pixels de large
+sur un téléphone. Ce qui ne se lit pas en silhouette ne se lit pas du tout.
+
+TECHNIQUE
+Illustration de livre pour enfants haut de gamme. Formes pleines et généreuses,
+contours doux, volumes simplifiés et arrondis. Matière mate, légèrement poudrée,
+avec un grain de papier très fin. Aucun trait d'encre, aucun cerne noir, aucun
+détail superflu.
+PAS de rendu 3D, pas de reflet spéculaire, pas de plastique brillant, pas de
+photoréalisme, pas d'aspect « jouet ». PAS d'aplat vectoriel, pas de flat design,
+pas d'icône, pas de dégradé de bannière.
+
+PALETTE — stricte, aucune couleur en dehors de cette liste
+  bordeaux #5C1A1B · rouge #E2342A · or #D4AF6A · neige #F7F4EF ·
+  givre #8FA8C4 · nuit #0B1220
+Les valeurs intermédiaires s'obtiennent en mélangeant ces six couleurs entre
+elles, jamais en introduisant une teinte nouvelle.
+AUCUN VERT, sous aucune forme : pas de sapin vert, pas de feuillage vert, pas de
+houx vert, pas de ruban vert. Un feuillage se peint en nuit et en givre — une
+masse sombre et froide sous la neige.
+Pas de jaune, pas d'orange, pas de rose, pas de violet, pas de brun chaud, pas de
+turquoise. L'or tient lieu de toute lumière, le bordeaux de toute ombre chaude.
+
+PERSPECTIVE — identique sur tous les objets
+Vue de face, très légère plongée : on voit la face avant et un peu du dessus.
+Aucun objet vu de trois quarts, en contre-plongée, ni en vue aérienne. Tous les
+objets d'une même planche partagent exactement le même angle.
+
+LUMIÈRE — ombrage de forme uniquement
+Éclairage neutre et diffus, à peine plus clair vers le haut. Le modelé décrit le
+volume, il ne raconte rien d'autre.
+AUCUN éclairage de scène coloré : pas de lueur ambre, pas de lumière chaude, pas
+de reflet de feu, pas de rim light, pas de halo, pas de bloom, pas d'éclat.
+La lumière chaude est ajoutée par le code et évolue sur vingt-quatre jours — si
+elle est peinte dans l'image, elle se fige au premier soir.
+Aucune ombre portée sur le fond. Un objet se pose au sol par une petite congère
+blanche à sa base, jamais par une ombre.
+
+CADRAGE ET FICHIER
+Marge généreuse autour de chaque objet : au moins 15 % de sa largeur de vide de
+chaque côté. Aucun objet ne touche un bord.
+Généré à trois fois la taille d'affichage finale, à la plus haute résolution
+disponible.
+Aucun texte, aucun chiffre, aucun logo, aucune signature, aucun filigrane.
+
+MISE EN PLANCHE
+Une seule image contenant 8 objets, disposés en grille régulière de 4 colonnes
+sur 2 rangées, sur un aplat magenta pur #FF00FF parfaitement uni — aucun
+dégradé, aucune texture, aucune ombre portée sur le fond.
+Chaque objet est centré dans sa case, entier, sans toucher la case voisine ni le
+bord de l'image. Les objets ne se chevauchent pas. Aucune bordure, aucun cadre,
+aucune numérotation, aucune légende.
+
+LES OBJETS, dans l'ordre de lecture (gauche à droite, puis rangée du bas)
+
+1. Un paquet cadeau cubique, papier bordeaux mat (#5C1A1B), ruban et nœud or
+   (#D4AF6A). Le nœud est simple, à deux boucles, sans frisure.
+2. Un paquet cadeau bas et large, papier couleur neige (#F7F4EF), ruban rouge
+   (#E2342A) croisé, petit nœud plat.
+3. Une pile de trois paquets de tailles décroissantes : bordeaux en bas, neige au
+   milieu, rouge en haut. Rubans or.
+4. Une boule de Noël rouge suspendue à un court fil, calotte et anneau or, un
+   fin liseré or à l'équateur.
+5. Une boule de Noël couleur neige, motif or géométrique très simple (chevrons),
+   calotte or.
+6. Deux cloches d'or accolées, battants bleu nuit, un nœud de ruban ROUGE au
+   dessus. Aucun feuillage, aucun houx.
+7. Une couronne de l'Avent : un anneau de branchages tressés BLEU NUIT et givre,
+   jamais vert. Un ruban bordeaux noué en bas, cinq baies rouge vif réparties sur
+   l'anneau, trois petites perles d'or. Un peu de neige sur le dessus.
+8. Une canne de sucre d'orge, spirale rouge et neige, crosse tournée vers la
+   gauche, matière mate et non brillante.
+
+RAPPEL IMPÉRATIF
+Aucun vert : ni sur la couronne, ni sur les rubans, ni sur les cloches. La
+couronne est un anneau de bois sombre et de givre, pas un anneau de sapin.
+Les paquets ne portent ni motif imprimé, ni pois, ni rayures, ni étiquette.

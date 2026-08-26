@@ -19,11 +19,14 @@ export type SoundName =
   | 'tap'
   | 'door'
   | 'whoosh'
+  | 'trace'
   | 'sparkle'
   | 'correct'
   | 'wrong'
   | 'lock'
-  | 'reveal';
+  | 'reveal'
+  | 'carillon'
+  | 'minuit';
 
 const STORAGE_KEY = 'forsides.audio.muted';
 const MASTER_VOLUME = 0.28;
@@ -34,6 +37,21 @@ let noiseBuffer: AudioBuffer | null = null;
 let muted = false;
 let samples: Partial<Record<SoundName, Howl>> = {};
 let samplesLoaded = false;
+
+/* -------------------------------------------------------- transposition ---- */
+
+/** Hauteur et volume courants — en demi-tons, et en facteur de gain.
+ *
+ *  La grammaire des jeux fait monter la réussite d'un demi-ton par coup de série :
+ *  c'est le retour le plus lisible qu'ait inventé le jeu vidéo, et il ne coûte
+ *  qu'une multiplication. Plutôt que d'ajouter deux arguments à chacune des voix,
+ *  on pose la hauteur ici le temps d'un appel. Les partitions sont synchrones :
+ *  la portée est reposée avant que le son suivant ne soit demandé, et rien ne
+ *  fuite de l'un à l'autre. */
+let demiTons = 0;
+let attenuation = 1;
+
+const hauteur = (freq: number) => (demiTons === 0 ? freq : freq * 2 ** (demiTons / 12));
 
 /* --------------------------------------------------------------- ambiance --- */
 
@@ -259,12 +277,13 @@ function voice(
   if (!ctx || !master) return;
   const t = now() + (opts.at ?? 0);
   const dur = opts.dur ?? 0.3;
-  const peak = opts.gain ?? 0.5;
+  const peak = (opts.gain ?? 0.5) * attenuation;
 
   const osc = ctx.createOscillator();
   osc.type = type;
-  osc.frequency.setValueAtTime(freq, t);
-  if (opts.sweepTo) osc.frequency.exponentialRampToValueAtTime(Math.max(opts.sweepTo, 1), t + dur);
+  osc.frequency.setValueAtTime(hauteur(freq), t);
+  if (opts.sweepTo)
+    osc.frequency.exponentialRampToValueAtTime(Math.max(hauteur(opts.sweepTo), 1), t + dur);
   if (opts.detune) osc.detune.value = opts.detune;
 
   const env = ctx.createGain();
@@ -282,22 +301,24 @@ function bell(freq: number, dur = 1.6, gain = 0.5, at = 0): void {
   if (!ctx || !master) return;
   const t = now() + at;
 
+  const f = hauteur(freq);
+
   const carrier = ctx.createOscillator();
   carrier.type = 'sine';
-  carrier.frequency.value = freq;
+  carrier.frequency.value = f;
 
   const mod = ctx.createOscillator();
   mod.type = 'sine';
-  mod.frequency.value = freq * 1.41; // rapport non entier = spectre de cloche
+  mod.frequency.value = f * 1.41; // rapport non entier = spectre de cloche
 
   const modGain = ctx.createGain();
-  modGain.gain.setValueAtTime(freq * 2.2, t);
+  modGain.gain.setValueAtTime(f * 2.2, t);
   modGain.gain.exponentialRampToValueAtTime(1, t + dur * 0.6);
   mod.connect(modGain).connect(carrier.frequency);
 
   const env = ctx.createGain();
   env.gain.setValueAtTime(0.0001, t);
-  env.gain.exponentialRampToValueAtTime(gain, t + 0.01);
+  env.gain.exponentialRampToValueAtTime(gain * attenuation, t + 0.01);
   env.gain.exponentialRampToValueAtTime(0.0001, t + dur);
 
   carrier.connect(env).connect(master);
@@ -334,12 +355,12 @@ function noise(opts: { dur?: number; from?: number; to?: number; gain?: number; 
   const filter = ctx.createBiquadFilter();
   filter.type = 'bandpass';
   filter.Q.value = opts.q ?? 1.2;
-  filter.frequency.setValueAtTime(opts.from ?? 400, t);
-  filter.frequency.exponentialRampToValueAtTime(opts.to ?? 3000, t + dur);
+  filter.frequency.setValueAtTime(hauteur(opts.from ?? 400), t);
+  filter.frequency.exponentialRampToValueAtTime(hauteur(opts.to ?? 3000), t + dur);
 
   const env = ctx.createGain();
   env.gain.setValueAtTime(0.0001, t);
-  env.gain.linearRampToValueAtTime(opts.gain ?? 0.35, t + dur * 0.35);
+  env.gain.linearRampToValueAtTime((opts.gain ?? 0.35) * attenuation, t + dur * 0.35);
   env.gain.exponentialRampToValueAtTime(0.0001, t + dur);
 
   src.connect(filter).connect(env).connect(master);
@@ -363,6 +384,26 @@ const VOICES: Record<SoundName, () => void> = {
 
   /** Intro : le souffle de la neige qui s'installe. */
   whoosh: () => noise({ dur: 1.1, from: 240, to: 2600, gain: 0.3, q: 0.7 }),
+
+  /** Intro : la note qui monte pendant le tracé, et **se résout** à la fermeture
+   *  de la boucle.
+   *
+   *  Une note qui monte sans se résoudre laisse l'oreille en suspens — c'est très
+   *  exactement ce qu'on veut pendant le tracé, et exactement ce qu'on ne veut
+   *  plus une fois le tour bouclé. La glissade part donc du ré et monte vers le
+   *  la : une quinte, la tension la plus lisible qui soit. La cloche qui tombe à
+   *  l'arrivée est le la de l'octave au-dessus — la résolution, et la seule
+   *  chose de toute la séquence qui sonne comme un aboutissement.
+   *
+   *  Elle remplace le carillon qu'on posait là : deux résolutions au même
+   *  instant n'en font aucune. */
+  trace: () => {
+    voice('sine', 293.66, { dur: 1.12, gain: 0.15, sweepTo: 440 });
+    // L'octave en soutien, très basse : elle épaissit la montée sans qu'on
+    // l'entende comme une seconde note.
+    voice('triangle', 587.33, { dur: 1.12, gain: 0.055, sweepTo: 880 });
+    bell(880, 1.5, 0.24, 1.04);
+  },
 
   /** Éclat doré des particules : trois grains cristallins. */
   sparkle: () => {
@@ -396,22 +437,82 @@ const VOICES: Record<SoundName, () => void> = {
     noise({ dur: 0.5, from: 600, to: 4200, gain: 0.14, q: 1 });
     bell(783.99, 1.2, 0.22, 0.08);
   },
+
+  /** Le carillon — trois cloches, pour les rares moments qui les méritent.
+   *
+   *  Il ne sert qu'à trois choses : une fenêtre qui s'allume au chalet, la boucle
+   *  de l'anneau qui se referme dans l'intro, et le finale. Une par événement
+   *  réel, jamais en décoration : le fond sonore a déjà ses cloches lointaines
+   *  toutes les quarante-cinq à quatre-vingt-quinze secondes, et deux carillons
+   *  qui se répondent ne font plus qu'un bruit.
+   *
+   *  Do — sol — mi, dans cet ordre : la quinte porte, la tierce se pose. Un
+   *  arpège montant sonnerait comme une bonne réponse de quiz, ce qui n'est pas
+   *  ce qui vient d'arriver. */
+  carillon: () => {
+    bell(523.25, 2.6, 0.34);
+    bell(783.99, 2.9, 0.26, 0.11);
+    bell(659.25, 3.4, 0.2, 0.24);
+    // Une queue d'air : c'est elle qui donne la distance, plus que le volume.
+    noise({ dur: 1.4, from: 3200, to: 900, gain: 0.05, q: 1.4, at: 0.05 });
+  },
+
+  /** Minuit — une seule cloche, grave et longue.
+   *
+   *  Le déverrouillage se produit sous les yeux de qui est resté. C'est un
+   *  passage, pas une récompense : une note, tenue, et le givre qui craque
+   *  par-dessus. */
+  minuit: () => {
+    bell(261.63, 4.2, 0.4);
+    bell(392, 3.4, 0.16, 0.03);
+    noise({ dur: 0.3, from: 5200, to: 1800, gain: 0.09, q: 3, at: 0.18 });
+  },
 };
 
 /* ------------------------------------------------------------------ API ----- */
 
-export function play(name: SoundName): void {
+/** De quoi jouer la même voix un peu plus haut, ou un peu plus large.
+ *
+ *  Deux réglages, pas trois : au-delà, on ne fait plus de la nuance, on fait un
+ *  autre son — et un autre son doit avoir un nom dans `SoundName`. */
+export interface Nuance {
+  /** Transposition, en demi-tons. La série des jeux monte de un par coup. */
+  demiTons?: number;
+  /** Double la voix à l'octave, en retrait : le timbre s'ouvre, la note ne bouge pas. */
+  harmonique?: boolean;
+}
+
+export function play(name: SoundName, nuance?: Nuance): void {
   if (muted) return;
+
+  const decalage = nuance?.demiTons ?? 0;
 
   const sample = samples[name];
   if (sample) {
+    // Un échantillon se transpose en changeant sa vitesse de lecture : la durée
+    // suit, ce qui est exactement ce qu'on veut d'une série qui s'accélère.
+    sample.rate(decalage === 0 ? 1 : 2 ** (decalage / 12));
     sample.play();
     return;
   }
 
   if (!ctx) return; // pas encore débloqué : on ne fait rien plutôt que d'empiler des sons
   if (ctx.state === 'suspended') void ctx.resume();
-  VOICES[name]();
+
+  demiTons = decalage;
+  attenuation = 1;
+  try {
+    VOICES[name]();
+    if (nuance?.harmonique) {
+      demiTons = decalage + 12;
+      attenuation = 0.34;
+      VOICES[name]();
+    }
+  } finally {
+    // Reposée dans tous les cas : une portée laissée en l'air décalerait le son suivant.
+    demiTons = 0;
+    attenuation = 1;
+  }
 }
 
 /** Initialise l'état muet au démarrage, sans créer d'AudioContext. */

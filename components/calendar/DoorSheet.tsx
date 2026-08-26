@@ -141,7 +141,7 @@ export default function DoorSheet({
 
       <motion.div
         ref={carte}
-        className="verre relative flex max-h-[92dvh] w-full max-w-[var(--largeur-colonne)] flex-col rounded-t-feuille sm:rounded-feuille"
+        className="feuille relative flex max-h-[92dvh] w-full max-w-[var(--largeur-colonne)] flex-col rounded-t-feuille sm:rounded-feuille"
         style={{ x, y, scaleX: sx, scaleY: sy, transformOrigin: '50% 50%' }}
       >
         <motion.div style={{ opacity: opacite }} className="flex min-h-0 flex-1 flex-col">
@@ -155,7 +155,7 @@ export default function DoorSheet({
               aria-label="Fermer"
               whileTap={{ scale: 0.9 }}
               transition={SPRING.micro}
-              className="-mr-2 grid h-10 w-10 place-items-center rounded-full text-neige/55 hover:text-neige"
+              className="-mr-2.5 grid h-12 w-12 place-items-center rounded-full text-neige/55 hover:text-neige"
             >
               <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round">
                 <path d="M6 6 18 18M18 6 6 18" />

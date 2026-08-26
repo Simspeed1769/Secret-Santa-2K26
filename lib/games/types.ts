@@ -20,6 +20,16 @@ export interface GameProps {
 
 export type GameComponent = React.ComponentType<GameProps>;
 
+/** Le nom affiché d'une difficulté.
+ *
+ *  Ici et nulle part ailleurs : quatre jeux en tenaient chacun sa copie, et l'un
+ *  d'eux aurait fini par écrire « Moyen ». */
+export const LIBELLES_DIFFICULTE: Record<Difficulte, string> = {
+  facile: 'Facile',
+  normal: 'Normal',
+  difficile: 'Difficile',
+};
+
 /** Borne unique du score, côté client. Le serveur applique la même. */
 export function bornerScore(valeur: number): number {
   if (!Number.isFinite(valeur)) return 0;

@@ -13,6 +13,8 @@ export const JEUX: Record<string, GameComponent> = {
   mastermind: lazy(() => import('@/components/games/Mastermind')),
   sudoku: lazy(() => import('@/components/games/Sudoku')),
   estimation: lazy(() => import('@/components/games/Estimation')),
+  wordle: lazy(() => import('@/components/games/Wordle')),
+  memory: lazy(() => import('@/components/games/Memory')),
 };
 
 export function jeuExiste(key: string | undefined): key is string {

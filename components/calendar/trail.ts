@@ -32,6 +32,14 @@ export interface Trail {
   pathRuban: string;
   /** Ordonnée du haut du chalet, en pixels. */
   yChalet: number;
+  /** **La ligne d'horizon**, en pixels — le pied du chalet.
+   *
+   *  Une seule valeur, partagée par tout ce qui a besoin de savoir où finit le
+   *  ciel : l'horizon y pose la base de ses bandes, le placement des motifs y
+   *  refuse tout objet du sentier. Sans elle, chacun avait sa propre idée du
+   *  niveau du sol — et une lanterne se retrouvait en plein ciel au-dessus des
+   *  montagnes. */
+  yHorizon: number;
   /** Abscisse du centre du chalet. */
   xChalet: number;
   /** Largeur d'affichage du chalet. */
@@ -45,32 +53,66 @@ const PAS = 148;
 const HAUT = 44;
 /** Marge sous la première porte. */
 const BAS = 150;
-/** Écart entre le bas du chalet et la porte 23. */
-const ECART_CHALET = 44;
+/** Écart entre le bas du chalet et la porte 23.
+ *
+ *  Plus large qu'un pas du sentier, et volontairement : c'est cette clairière
+ *  qui donne au chalet son recul. Serré à 44 px, la maison semblait posée sur la
+ *  porte 23, et la dernière courbe du ruban n'avait plus la place de se lire. */
+const ECART_CHALET = 132;
 const RAYON_PORTE = 40;
-const MARGE = 10;
+/** Marge minimale entre le bord d'une porte et le bord de la colonne.
+ *  Le design system fixe le plancher à 16 px — une cible tactile plus près du
+ *  bord se touche mal, et le pouce y attrape le geste de retour du système. */
+const MARGE = 16;
 
-/** Proportions du visuel du chalet (`public/chalet.webp`, 760 × 688) et position
- *  de sa porte, relevées sur `docs/captures/chalet-grille.png`. */
+/** Proportions du visuel du chalet (`public/chalet-eteint.webp`, 628 × 549) et
+ *  position de sa porte.
+ *
+ *  Mesurées sur l'image, jamais estimées : la porte **est** la case 24, et un
+ *  écart de deux pour cent y pose le chiffre sur les rondins. Repères visibles
+ *  sur `docs/captures/chalet-reperes.png`. */
 const CHALET = {
-  ratio: 688 / 760,
+  ratio: 549 / 628,
   /** Centre de la porte, en fraction de la largeur de l'image. */
-  porteX: 0.4825,
+  porteX: 0.495,
   /** Centre de la porte, en fraction de la hauteur de l'image. */
-  porteY: 0.79,
+  porteY: 0.825,
 } as const;
 
-/** Fréquence du serpentement, en radians par porte.
+/** Période du serpentin, **en portes**.
  *
- *  Mesurée sur le calendrier de l'édition précédente : le ruban y décrit une S
- *  complète tous les 3,4 jours environ. En dessous de cette cadence, l'œil ne lit
- *  plus une courbe mais un zigzag — c'était le défaut de notre premier tracé, qui
- *  ondulait toutes les 6,8 portes. */
-const FREQUENCE = 1.48;
+ *  Relevée sur le calendrier de l'édition précédente (`DayCase.css`, variantes
+ *  mobiles) : le sentier y traverse en six portes — trois d'un côté, trois de
+ *  l'autre — et c'est cette lenteur qui le fait lire comme un chemin qu'on
+ *  gravit. Notre premier tracé ondulait toutes les 4,2 portes : chaque porte
+ *  changeait de côté, et l'œil ne lisait plus une traversée mais une dent de
+ *  scie.
+ *
+ *  6,6 plutôt que 6 : une période qui ne divise pas 23 empêche les quatre
+ *  boucles de se superposer exactement, et le sentier cesse d'avoir l'air
+ *  imprimé au rouleau. */
+const PERIODE = 6.6;
+const FREQUENCE = (2 * Math.PI) / PERIODE;
 
-/** Le bruit reste faible : il retire la régularité mécanique sans casser la
- *  lisibilité de la courbe. Trop de bruit, et le serpentin redevient un zigzag. */
-const BRUIT = 0.12;
+/** La phase décide de quel côté tombe chaque porte, donc **où finit la 23**.
+ *  Réglée pour que les deux dernières soient à gauche et la 21 au centre : le
+ *  ruban arrive alors sous le chalet — qui est à droite — par une longue
+ *  diagonale, au lieu d'un crochet. */
+const PHASE = 2.95;
+
+/** Écrasement des crêtes.
+ *
+ *  Une sinusoïde pure ne s'attarde nulle part. L'ancien sentier, lui, posait
+ *  deux portes à chaque extrême avant de repartir de l'autre côté : c'est ce
+ *  palier qui donne l'impression d'un lacet de montagne. On surdimensionne donc
+ *  l'onde puis on la borne — les crêtes s'aplatissent, les traversées restent
+ *  franches. */
+const ETALEMENT = 1.3;
+
+/** Le bruit retire la régularité mécanique sans casser la lisibilité de la
+ *  courbe. Il reste petit devant l'amplitude : une porte ne doit jamais changer
+ *  de côté à cause de lui. */
+const BRUIT = 0.16;
 
 function rng(seed: number): () => number {
   let state = seed >>> 0;
@@ -127,7 +169,8 @@ export function computeTrail(width: number, count = 24): Trail {
 
   const positions: DoorPosition[] = [];
   for (let i = 0; i < count - 1; i += 1) {
-    const onde = Math.sin(i * FREQUENCE + 0.4) * amplitude;
+    const brut = Math.sin(i * FREQUENCE + PHASE) * ETALEMENT;
+    const onde = Math.max(-1, Math.min(1, brut)) * amplitude;
     const bruit = (random() - 0.5) * amplitude * BRUIT;
     const x = Math.max(
       RAYON_PORTE + MARGE,
@@ -173,6 +216,10 @@ export function computeTrail(width: number, count = 24): Trail {
     path: spline(positions.slice(0, count - 1)),
     pathRuban: spline(rubanPoints),
     yChalet,
+    // Le sol passe au pied du chalet : la maison est posée **sur** l'horizon,
+    // c'est ce qui la met à sa distance. Vingt pixels plus haut que sa base pour
+    // que la neige du socle recouvre la ligne au lieu de la souligner.
+    yHorizon: yChalet + hauteurChalet - 20,
     xChalet,
     tailleChalet,
     height: basPremiere + BAS,

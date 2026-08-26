@@ -11,10 +11,11 @@ import { useMouvementReduit } from '@/lib/mouvement';
  *  pas une valeur qui se met à jour, c'est **un événement** : le seul moment de la
  *  journée où l'on gagne quelque chose de définitif.
  *
- *  Le nouveau chiffre se relève donc depuis le bas avec un ressort, l'ancien
- *  s'efface vers le haut, et un halo bref traverse le bloc. Trois cents
- *  millisecondes, une fois par jour — c'est peu payé pour le seul chiffre qui
- *  compte.
+ *  Le nouveau chiffre se relève donc depuis le bas avec un ressort, **l'ancien
+ *  s'efface vers le bas**, et un halo bref traverse le bloc. Les deux vont dans le
+ *  même sens, et c'est voulu : l'ancien ne remonte pas comme sur un compteur
+ *  kilométrique, il **tombe** pendant que le nouveau se lève à travers lui. On lit
+ *  un remplacement, pas un défilement.
  *
  *  Le premier rendu ne s'anime pas : arriver sur la page ne fait pas gagner une
  *  lumière, et voir le compteur bondir au chargement en dévaluerait le geste. */
@@ -67,7 +68,7 @@ export default function Compteur({ valeur, total = 24 }: { valeur: number; total
                 : { opacity: 0, y: 14, scale: 0.82 }
             }
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={reduit ? { opacity: 0 } : { opacity: 0, y: -14, scale: 0.82 }}
+            exit={reduit ? { opacity: 0 } : { opacity: 0, y: 14, scale: 0.82 }}
             transition={reduit ? { duration: 0.18 } : SPRING.pop}
           >
             {valeur}

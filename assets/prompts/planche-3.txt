@@ -1,0 +1,82 @@
+CONTEXTE
+Ces objets décorent un calendrier de l'Avent web. Un large ruban de neige crème
+serpente du bas vers le haut d'une page sombre ; les objets se posent de part et
+d'autre du ruban, jamais dessus. Ils sont vus petits — 40 à 140 pixels de large
+sur un téléphone. Ce qui ne se lit pas en silhouette ne se lit pas du tout.
+
+TECHNIQUE
+Illustration de livre pour enfants haut de gamme. Formes pleines et généreuses,
+contours doux, volumes simplifiés et arrondis. Matière mate, légèrement poudrée,
+avec un grain de papier très fin. Aucun trait d'encre, aucun cerne noir, aucun
+détail superflu.
+PAS de rendu 3D, pas de reflet spéculaire, pas de plastique brillant, pas de
+photoréalisme, pas d'aspect « jouet ». PAS d'aplat vectoriel, pas de flat design,
+pas d'icône, pas de dégradé de bannière.
+
+PALETTE — stricte, aucune couleur en dehors de cette liste
+  bordeaux #5C1A1B · rouge #E2342A · or #D4AF6A · neige #F7F4EF ·
+  givre #8FA8C4 · nuit #0B1220
+Les valeurs intermédiaires s'obtiennent en mélangeant ces six couleurs entre
+elles, jamais en introduisant une teinte nouvelle.
+AUCUN VERT, sous aucune forme : pas de sapin vert, pas de feuillage vert, pas de
+houx vert, pas de ruban vert. Un feuillage se peint en nuit et en givre — une
+masse sombre et froide sous la neige.
+Pas de jaune, pas d'orange, pas de rose, pas de violet, pas de brun chaud, pas de
+turquoise. L'or tient lieu de toute lumière, le bordeaux de toute ombre chaude.
+
+PERSPECTIVE — identique sur tous les objets
+Vue de face, très légère plongée : on voit la face avant et un peu du dessus.
+Aucun objet vu de trois quarts, en contre-plongée, ni en vue aérienne. Tous les
+objets d'une même planche partagent exactement le même angle.
+
+LUMIÈRE — ombrage de forme uniquement
+Éclairage neutre et diffus, à peine plus clair vers le haut. Le modelé décrit le
+volume, il ne raconte rien d'autre.
+AUCUN éclairage de scène coloré : pas de lueur ambre, pas de lumière chaude, pas
+de reflet de feu, pas de rim light, pas de halo, pas de bloom, pas d'éclat.
+La lumière chaude est ajoutée par le code et évolue sur vingt-quatre jours — si
+elle est peinte dans l'image, elle se fige au premier soir.
+Aucune ombre portée sur le fond. Un objet se pose au sol par une petite congère
+blanche à sa base, jamais par une ombre.
+
+CADRAGE ET FICHIER
+Marge généreuse autour de chaque objet : au moins 15 % de sa largeur de vide de
+chaque côté. Aucun objet ne touche un bord.
+Généré à trois fois la taille d'affichage finale, à la plus haute résolution
+disponible.
+Aucun texte, aucun chiffre, aucun logo, aucune signature, aucun filigrane.
+
+MISE EN PLANCHE
+Une seule image contenant 8 sujets, disposés en grille régulière de 4 colonnes
+sur 2 rangées, sur un aplat magenta pur #FF00FF parfaitement uni — aucun
+dégradé, aucune texture, aucune ombre portée sur le fond.
+Chaque sujet est centré dans sa case, entier, sans toucher la case voisine ni le
+bord de l'image. Aucune bordure, aucun cadre, aucune numérotation.
+
+REGISTRE — à tenir avant tout le reste
+Ce sont des animaux calmes et immobiles, vus de face, posés dans la neige. PAS
+des mascottes : aucun sourire, aucun grand œil de dessin animé, aucune pose
+comique, aucun accessoire humoristique, aucune anthropomorphisation. Les yeux
+sont de simples points bleu nuit. Le sujet ne regarde pas le spectateur avec
+intention : il est simplement là.
+
+LES SUJETS, dans l'ordre de lecture (gauche à droite, puis rangée du bas)
+
+1. Un renne adulte debout, vu de face, immobile. Pelage bordeaux sombre, poitrail
+   couleur neige, bois or fins et symétriques, sabots bleu nuit.
+2. Un faon debout, vu de face, même pelage, sans bois, silhouette plus ronde.
+3. Un bonhomme de neige à deux boules : écharpe rouge qui pend d'un côté, nez
+   conique OR (pas orange), trois boutons bleu nuit, deux bras en branches bleu
+   nuit. Pas de chapeau.
+4. Un bonhomme de neige plus petit, bonnet rouge à revers neige, écharpe
+   bordeaux, sans bras.
+5. Un petit oiseau rond posé dans la neige : plumage givre, poitrail rouge, bec
+   or, œil en point bleu nuit.
+6. Deux petits oiseaux ronds posés côte à côte, l'un givre, l'autre neige.
+7. Un lapin blanc assis, oreilles dressées, intérieur des oreilles rouge pâle,
+   museau et œil en points bleu nuit.
+8. Un lapin blanc blotti en boule, oreilles rabattues sur le dos.
+
+RAPPEL IMPÉRATIF
+Aucun vert. Aucun orange — le nez du bonhomme de neige est or. Aucun visage
+humain, aucun Père Noël, aucun lutin.

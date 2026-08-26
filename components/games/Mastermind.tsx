@@ -2,11 +2,20 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { burst } from '@/components/fx/GoldBurst';
+import {
+  BoutonJeu,
+  Chassis,
+  EcranConsigne,
+  EcranFin,
+  Piece,
+  Plateau,
+  Signal,
+} from '@/components/games/chassis';
 import { play } from '@/lib/audio/engine';
 import { haptic } from '@/lib/haptics';
+import { CHUTE, evenementDuCoup, retour, type Evenement } from '@/lib/games/grammaire';
 import { EASE, SPRING } from '@/lib/motion';
-import type { GameProps } from '@/lib/games/types';
+import { LIBELLES_DIFFICULTE, type GameProps } from '@/lib/games/types';
 
 /** Mastermind — quatre pions, six couleurs, un nombre d'essais fixé par la difficulté.
  *
@@ -59,17 +68,31 @@ const GLYPHES: Record<Glyphe, string> = {
 
 const LONGUEUR = 4;
 
+/** La révélation des indices — le seul endroit du jeu où l'on ne fait rien
+ *  d'autre que regarder.
+ *
+ *  Cent cinquante millisecondes entre deux pastilles. En dessous de cent, on lit un
+ *  résultat ; au-dessus de deux cents, on attend une machine. À cent cinquante, on
+ *  compte — et compter, dans un mastermind, c'est jouer. */
+const INDICE = { depart: 130, ecart: 150 } as const;
+
+/** La solution, à la fin de la partie : les pions **se retournent**, un par un.
+ *
+ *  Ils ne se posent pas, ils se révèlent — face cachée d'abord, puis un demi-tour.
+ *  C'est la seule chose qui reste à voir quand la partie est finie, et l'on ne
+ *  montre pas la réponse d'une énigme en la faisant apparaître. */
+const REVELATION = { ecart: 0.18, duree: 0.42 } as const;
+
 interface Reglage {
   essais: number;
   /** Une couleur peut-elle apparaître plusieurs fois dans la combinaison ? */
   doublons: boolean;
-  libelle: string;
 }
 
 const REGLAGES: Record<GameProps['difficulty'], Reglage> = {
-  facile: { essais: 12, doublons: false, libelle: 'Facile' },
-  normal: { essais: 10, doublons: true, libelle: 'Normal' },
-  difficile: { essais: 8, doublons: true, libelle: 'Difficile' },
+  facile: { essais: 12, doublons: false },
+  normal: { essais: 10, doublons: true },
+  difficile: { essais: 8, doublons: true },
 };
 
 interface Essai {
@@ -132,7 +155,6 @@ function pastilles(or: number, givre: number): Indice[] {
 
 /** Glyphe interne d'un pion. Un tracé SVG statique : rien n'y est animé. */
 function Marque({ glyphe, trait, taille }: { glyphe: Glyphe; trait: string; taille: number }) {
-  if (glyphe === 'plein') return null;
   return (
     <svg
       aria-hidden
@@ -150,6 +172,9 @@ function Marque({ glyphe, trait, taille }: { glyphe: Glyphe; trait: string; tail
         <path d="M12 5.6L18.6 17H5.4z" fill={trait} stroke="none" />
       )}
       {glyphe === 'barre' && <path d="M5.6 12h12.8" />}
+      {/* Le losange plein du bordeaux. Il manquait : le pion se distinguait alors
+          par sa seule couleur, ce que ce jeu s'interdit précisément. */}
+      {glyphe === 'plein' && <path d="M12 5.4 18.6 12 12 18.6 5.4 12z" fill={trait} stroke="none" />}
     </svg>
   );
 }
@@ -197,7 +222,6 @@ export default function Mastermind({
   onQuit,
   difficulty,
   reducedMotion,
-  muted,
 }: GameProps) {
   const reglage = REGLAGES[difficulty];
 
@@ -209,9 +233,17 @@ export default function Mastermind({
   const [actif, setActif] = useState(0);
   const [essais, setEssais] = useState<Essai[]>([]);
   const [gagne, setGagne] = useState(false);
-  const [scoreAffiche, setScoreAffiche] = useState(0);
+  /** La série, ici, est une **progression** : un essai qui place mieux que tous les
+   *  précédents. C'est la seule lecture honnête du mastermind — on n'y a pas
+   *  « raison » ou « tort », on s'approche ou l'on tourne en rond — et elle produit
+   *  exactement ce que la grammaire attend : une intensité qui monte quand le
+   *  joueur resserre. */
+  const [serie, setSerie] = useState(0);
+  const [signal, setSignal] = useState<{ evenement: Evenement | null; coup: number }>({
+    evenement: null,
+    coup: 0,
+  });
 
-  const zone = useRef<HTMLDivElement>(null);
   const historique = useRef<HTMLDivElement>(null);
   const minuteries = useRef<number[]>([]);
   const verrou = useRef(false);
@@ -245,29 +277,6 @@ export default function Mastermind({
     return Math.max(0, Math.min(100, Math.round((restants / (reglage.essais - 1)) * 100)));
   }, [gagne, coups, reglage.essais]);
 
-  /* ------------------------------------------- décompte du score en fin ---- */
-
-  useEffect(() => {
-    if (phase !== 'fin') return;
-    if (reducedMotion) {
-      setScoreAffiche(score);
-      return;
-    }
-    let valeur = 0;
-    const pas = window.setInterval(() => {
-      valeur += Math.max(1, Math.round(score / 24));
-      if (valeur >= score) {
-        valeur = score;
-        window.clearInterval(pas);
-        const rect = zone.current?.getBoundingClientRect();
-        if (rect) burst(rect.x + rect.width / 2, rect.y + rect.height * 0.3, 46);
-        play('sparkle');
-      }
-      setScoreAffiche(valeur);
-    }, 28);
-    return () => window.clearInterval(pas);
-  }, [phase, score, reducedMotion]);
-
   /* Le dernier essai reste visible sans que le pouce ait à remonter la liste. */
   useEffect(() => {
     if (phase !== 'jeu' || !historique.current) return;
@@ -282,8 +291,6 @@ export default function Mastermind({
   const poser = useCallback(
     (couleur: number) => {
       if (phase !== 'jeu' || verrou.current) return;
-      play('tap');
-      haptic('tap');
       setCourant((precedent) => {
         const suivant = [...precedent];
         suivant[actif] = couleur;
@@ -302,8 +309,6 @@ export default function Mastermind({
   const viser = useCallback(
     (index: number) => {
       if (phase !== 'jeu' || verrou.current) return;
-      play('tap');
-      haptic('tap');
       setCourant((precedent) => {
         const suivant = [...precedent];
         suivant[index] = null;
@@ -331,31 +336,60 @@ export default function Mastermind({
     play('reveal');
     haptic('open');
 
-    /* Les pastilles tombent en cascade : le pic sonore de chacune est calé sur son
-       apparition, pas sur l'appui. En mouvement réduit, elles arrivent d'un bloc et
-       ne produisent qu'un seul son. */
+    /* **C'est ici qu'est tout le suspense.** Les quatre pastilles se révèlent une par
+       une, cent cinquante millisecondes d'écart, et jamais d'un coup : six cents
+       millisecondes pendant lesquelles on compte les dorées en retenant son souffle.
+       Les afficher ensemble économiserait une demi-seconde et supprimerait le jeu.
+
+       Les quatre défilent, y compris les vides — une pastille creuse qui arrive à son
+       tour dit « non, pas celle-là » ; les quatre d'un bloc ne disent rien. Seules les
+       marquées sonnent, et chacune monte d'un demi-ton sur la précédente. */
     const marquees = or + givre;
     if (reducedMotion) {
       if (marquees > 0) programmer(() => play('tap'), 90);
     } else {
       for (let i = 0; i < marquees; i += 1) {
-        programmer(() => play('tap'), 110 + i * 34);
+        programmer(() => play('tap', { demiTons: i * 2 }), INDICE.depart + i * INDICE.ecart);
       }
     }
 
+    /* Le verdict du coup arrive **après** les pastilles, jamais pendant : on ne
+       félicite pas quelqu'un avant de lui avoir montré pourquoi. « Juste » ici, ce
+       n'est pas « gagné » — c'est un essai qui place mieux que tous les précédents. */
+    const progres = or > meilleurPlacement;
+    const serieApres = progres ? serie + 1 : 0;
+    const evenement = evenementDuCoup(progres, serieApres, serie);
+    programmer(
+      () => {
+        setSerie(serieApres);
+        retour(evenement, serieApres);
+        setSignal((s) => ({ evenement, coup: s.coup + 1 }));
+      },
+      reducedMotion ? 160 : INDICE.depart + LONGUEUR * INDICE.ecart,
+    );
+
     if (fini) {
       setGagne(juste);
-      programmer(() => {
-        play(juste ? 'correct' : 'wrong');
-        haptic(juste ? 'success' : muted ? 'open' : 'error');
-        setPhase('fin');
-      }, 560);
+      programmer(() => setPhase('fin'), reducedMotion ? 900 : INDICE.depart + LONGUEUR * INDICE.ecart + 620);
     } else {
-      programmer(() => {
-        verrou.current = false;
-      }, 260);
+      programmer(
+        () => {
+          verrou.current = false;
+        },
+        reducedMotion ? 260 : INDICE.depart + LONGUEUR * INDICE.ecart,
+      );
     }
-  }, [phase, courant, combinaison, essais, reglage.essais, reducedMotion, muted, programmer]);
+  }, [
+    phase,
+    courant,
+    combinaison,
+    essais,
+    reglage.essais,
+    reducedMotion,
+    programmer,
+    meilleurPlacement,
+    serie,
+  ]);
 
   /* Le clavier physique reste utilisable : l'application tourne aussi sur desktop. */
   useEffect(() => {
@@ -373,47 +407,25 @@ export default function Mastermind({
 
   if (phase === 'pret') {
     return (
-      <div className="flex flex-col gap-6">
-        <div>
-          <p className="font-display text-[11.5px] uppercase tracking-[0.32em] text-or/85">
-            Jeu · {reglage.libelle}
-          </p>
-          <h2 className="mt-2 font-display text-[27px] leading-tight text-neige">Mastermind</h2>
-          <p className="mt-3 text-[15px] leading-relaxed text-neige/85">
-            Quatre pions, six couleurs, {reglage.essais} essais pour retrouver la combinaison
-            cachée. Après chaque proposition, une pastille dorée signale un pion bien placé, une
-            pastille givrée un pion présent mais ailleurs.
-          </p>
-          <p className="mt-2 text-[13.5px] leading-relaxed text-givre">
-            {reglage.doublons
-              ? 'Une couleur peut apparaître plusieurs fois.'
-              : 'Les quatre couleurs sont toutes différentes.'}{' '}
-            Touchez un pion posé pour le retirer.
-          </p>
-        </div>
-
-        <motion.button
-          type="button"
-          onClick={() => {
-            setPhase('jeu');
-            play('reveal');
-            haptic('open');
-          }}
-          whileTap={{ scale: 0.97 }}
-          transition={SPRING.micro}
-          className="h-[56px] rounded-[14px] bg-linear-to-b from-rouge-clair to-rouge font-semibold text-neige"
-        >
-          Commencer
-        </motion.button>
-
-        <button
-          type="button"
-          onClick={onQuit}
-          className="mx-auto min-h-[44px] px-2 text-[13.5px] text-neige/55 underline-offset-4 hover:text-neige hover:underline"
-        >
-          Plus tard
-        </button>
-      </div>
+      <EcranConsigne
+        titre="Mastermind"
+        difficulte={difficulty}
+        onCommencer={() => setPhase('jeu')}
+        onQuit={onQuit}
+        reducedMotion={reducedMotion}
+      >
+        <p>
+          Quatre pions, six couleurs, {reglage.essais} essais pour retrouver la combinaison cachée.
+          Après chaque proposition, une pastille dorée signale un pion bien placé, une pastille
+          givrée un pion présent mais ailleurs.
+        </p>
+        <p className="mt-2 text-[13.5px] leading-relaxed text-givre">
+          {reglage.doublons
+            ? 'Une couleur peut apparaître plusieurs fois.'
+            : 'Les quatre couleurs sont toutes différentes.'}{' '}
+          Touchez un pion posé pour le retirer.
+        </p>
+      </EcranConsigne>
     );
   }
 
@@ -421,81 +433,68 @@ export default function Mastermind({
 
   if (phase === 'fin') {
     return (
-      <div ref={zone} className="flex flex-col items-center gap-6 py-2 text-center">
-        <p className="font-display text-[11.5px] uppercase tracking-[0.32em] text-or/85">
-          {gagne ? 'Combinaison trouvée' : 'Essais épuisés'}
-        </p>
-
-        <div className="relative grid place-items-center">
-          <div aria-hidden className="halo-or absolute -inset-12 rounded-full opacity-70" />
-          <motion.p
-            className="relative font-display text-[72px] leading-none texte-or"
-            initial={reducedMotion ? {} : { scale: 0.7, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={SPRING.pop}
-          >
-            {scoreAffiche}
-          </motion.p>
-          <p className="relative mt-1 text-[13px] tracking-[0.2em] text-givre uppercase">sur 100</p>
-        </div>
-
+      <EcranFin
+        entete={gagne ? 'Combinaison trouvée' : 'Essais épuisés'}
+        score={score}
+        cartes={[
+          { valeur: `${coups}/${reglage.essais}`, libelle: 'essais joués' },
+          { valeur: `${meilleurPlacement}`, libelle: 'meilleur placement' },
+          { valeur: LIBELLES_DIFFICULTE[difficulty], libelle: 'difficulté' },
+        ]}
+        onComplete={onComplete}
+        reducedMotion={reducedMotion}
+      >
         {/* La combinaison est révélée dans les deux cas : on ne referme pas une porte
             sur une question sans réponse. */}
         <div className="flex flex-col items-center gap-2">
           <p className="text-[11px] tracking-[0.2em] text-givre uppercase">La combinaison</p>
           <ul className="flex list-none gap-2">
             {combinaison.map((couleur, i) => (
-              <motion.li
-                key={i}
-                initial={reducedMotion ? false : { scale: 0.5, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                transition={{ ...SPRING.pop, delay: reducedMotion ? 0 : 0.1 + i * 0.04 }}
-              >
+              <li key={i} style={{ perspective: 420 }}>
                 <span className="sr-only">{PIONS[couleur].nom}</span>
-                <Jeton pion={PIONS[couleur]} taille={44} />
-              </motion.li>
+                {/* Face cachée, puis demi-tour. Le dos est un disque nu : c'est le
+                    pion tant qu'on ne l'a pas retourné. */}
+                <motion.span
+                  aria-hidden
+                  className="relative block h-[44px] w-[44px]"
+                  style={{ transformStyle: 'preserve-3d' }}
+                  initial={reducedMotion ? false : { rotateY: 180 }}
+                  animate={{ rotateY: 0 }}
+                  transition={
+                    reducedMotion
+                      ? { duration: 0.2 }
+                      : { duration: REVELATION.duree, delay: 0.35 + i * REVELATION.ecart, ease: EASE.standard }
+                  }
+                >
+                  <span className="absolute inset-0" style={{ backfaceVisibility: 'hidden' }}>
+                    <Jeton pion={PIONS[couleur]} taille={44} />
+                  </span>
+                  <span
+                    className="absolute inset-0 rounded-full border border-neige/12 bg-linear-to-b from-nuit-2 to-nuit"
+                    style={{ backfaceVisibility: 'hidden', transform: 'rotateY(180deg)' }}
+                  />
+                </motion.span>
+              </li>
             ))}
           </ul>
         </div>
-
-        <div className="flex w-full justify-center gap-3">
-          {[
-            { valeur: `${coups}/${reglage.essais}`, libelle: 'essais joués' },
-            { valeur: `${meilleurPlacement}`, libelle: 'meilleur placement' },
-            { valeur: reglage.libelle, libelle: 'difficulté' },
-          ].map((carte) => (
-            <div
-              key={carte.libelle}
-              className="flex-1 rounded-[14px] border border-neige/10 bg-neige/[0.04] px-2 py-3"
-            >
-              <p className="font-display text-[20px] leading-none text-neige">{carte.valeur}</p>
-              <p className="mt-1.5 text-[11px] leading-tight text-givre">{carte.libelle}</p>
-            </div>
-          ))}
-        </div>
-
-        <motion.button
-          type="button"
-          onClick={() => onComplete(score)}
-          whileTap={{ scale: 0.97 }}
-          transition={SPRING.micro}
-          className="h-[54px] w-full rounded-[14px] bg-linear-to-b from-rouge-clair to-rouge font-semibold text-neige"
-        >
-          Valider la case
-        </motion.button>
-      </div>
+      </EcranFin>
     );
   }
 
   /* ------------------------------------------------------------- la partie ---- */
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex items-baseline justify-between">
-        <span className="font-display text-[18px] leading-none text-neige">
-          Essai {Math.min(coups + 1, reglage.essais)}
-          <span className="text-givre"> sur {reglage.essais}</span>
-        </span>
+    <Chassis
+      etape={`Essai ${Math.min(coups + 1, reglage.essais)} sur ${reglage.essais}`}
+      avancement={coups / reglage.essais}
+      compteur={{ valeur: `${meilleurPlacement}`, libelle: 'bien placés' }}
+      serie={serie}
+      onQuit={onQuit}
+      reducedMotion={reducedMotion}
+    >
+      <Plateau className="flex flex-col gap-4">
+      <Piece reducedMotion={reducedMotion} className="flex items-center justify-end">
         <span className="flex items-center gap-1.5 text-[11px] text-givre">
           <Pastille type="or" />
           bien placé
@@ -503,9 +502,12 @@ export default function Mastermind({
           <Pastille type="givre" />
           mal placé
         </span>
-      </div>
+      </Piece>
 
-      {/* Historique : les essais joués, du plus ancien au plus récent. */}
+      {/* Historique : les essais joués, du plus ancien au plus récent. C'est là que
+          se pose le signal du coup — sur la ligne qu'on vient d'écrire. */}
+      <Piece reducedMotion={reducedMotion}>
+      <Signal evenement={signal.evenement} coup={signal.coup} reducedMotion={reducedMotion} rayon={16}>
       <div
         ref={historique}
         className="max-h-[168px] min-h-[56px] overflow-y-auto rounded-[16px] border border-neige/10 bg-neige/[0.04] px-3 py-2"
@@ -541,9 +543,12 @@ export default function Mastermind({
                     <motion.span
                       key={i}
                       className="block"
-                      initial={reducedMotion ? false : { scale: 0, opacity: 0 }}
+                      initial={reducedMotion || ligne < coups - 1 ? false : { scale: 0, opacity: 0 }}
                       animate={{ scale: 1, opacity: 1 }}
-                      transition={{ ...SPRING.pop, delay: reducedMotion ? 0 : 0.11 + i * 0.034 }}
+                      transition={{
+                        ...SPRING.pop,
+                        delay: reducedMotion ? 0 : (INDICE.depart + i * INDICE.ecart) / 1000,
+                      }}
                     >
                       <Pastille type={type} />
                     </motion.span>
@@ -554,16 +559,17 @@ export default function Mastermind({
           </ul>
         )}
       </div>
+      </Signal>
+      </Piece>
 
       {/* La ligne en cours : quatre emplacements de 64 px, tous au pouce. */}
-      <div className="flex justify-center gap-2.5">
+      <Piece reducedMotion={reducedMotion} className="flex justify-center gap-2.5">
         {courant.map((couleur, i) => (
-          <motion.button
+          <BoutonJeu
             key={i}
-            type="button"
-            onClick={() => viser(i)}
-            whileTap={{ scale: 0.94 }}
-            transition={SPRING.micro}
+            onPress={() => viser(i)}
+            reducedMotion={reducedMotion}
+            ton="nu"
             aria-label={`Emplacement ${i + 1}${couleur === null ? ', vide' : `, ${PIONS[couleur].nom}, ${GLYPHES[PIONS[couleur].glyphe]}`}`}
             className="relative grid h-[64px] w-[64px] place-items-center rounded-full"
           >
@@ -594,59 +600,60 @@ export default function Mastermind({
                 className="block h-[52px] w-[52px] rounded-full border border-dashed border-neige/20 bg-neige/[0.03]"
               />
             ) : (
+              /* Le pion **tombe** dans son emplacement : il arrive de trente pixels
+                 plus haut, sur le ressort lourd de la grammaire, et rebondit une
+                 fois avant de se poser. Un pion qui apparaît est une case remplie ;
+                 un pion qui tombe est un geste qu'on vient de faire. */
               <motion.span
                 key={couleur}
-                initial={reducedMotion ? false : { scale: 0.55, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                transition={SPRING.pop}
+                initial={reducedMotion ? false : { y: -30, scale: 0.8, opacity: 0 }}
+                animate={{ y: 0, scale: 1, opacity: 1 }}
+                transition={reducedMotion ? { duration: 0.14 } : CHUTE}
               >
                 <Jeton pion={PIONS[couleur]} taille={52} />
               </motion.span>
             )}
-          </motion.button>
+          </BoutonJeu>
         ))}
-      </div>
+      </Piece>
 
-      <motion.button
-        type="button"
-        onClick={proposer}
-        disabled={!complet}
-        whileTap={complet ? { scale: 0.97 } : undefined}
-        transition={SPRING.micro}
-        className={`h-[56px] rounded-[14px] font-semibold ${
-          complet
-            ? 'bg-linear-to-b from-rouge-clair to-rouge text-neige'
-            : 'border border-neige/10 bg-neige/[0.04] text-neige/35'
-        }`}
-      >
-        Proposer
-      </motion.button>
+      <Piece reducedMotion={reducedMotion}>
+        <BoutonJeu
+          onPress={proposer}
+          disabled={!complet}
+          reducedMotion={reducedMotion}
+          ton="nu"
+          respire={complet}
+          className={`h-[56px] w-full rounded-[14px] font-semibold ${
+            complet
+              ? 'bg-linear-to-b from-rouge-clair to-rouge text-neige'
+              : 'border border-neige/10 bg-neige/[0.04] text-neige/35'
+          }`}
+        >
+          Proposer
+        </BoutonJeu>
+      </Piece>
 
       {/* La palette : six cibles, trois par ligne, nom sous le pion. */}
-      <div className="grid grid-cols-3 gap-2">
+      <Plateau className="grid grid-cols-3 gap-2">
         {PIONS.map((pion, index) => (
-          <motion.button
+          <BoutonJeu
             key={pion.nom}
-            type="button"
-            onClick={() => poser(index)}
-            whileTap={{ scale: 0.94 }}
-            transition={SPRING.micro}
+            onPress={() => poser(index)}
+            reducedMotion={reducedMotion}
+            cascade
+            respire
+            index={index}
+            ton="nu"
             aria-label={`${pion.nom}, ${GLYPHES[pion.glyphe]}`}
-            className="flex h-[76px] flex-col items-center justify-center gap-1.5 rounded-[14px] border border-neige/12 bg-neige/5"
+            className="flex h-[76px] w-full flex-col items-center justify-center gap-1.5 rounded-[14px] border border-neige/12 bg-neige/5"
           >
             <Jeton pion={pion} taille={38} />
             <span className="text-[10.5px] leading-none text-givre">{pion.nom}</span>
-          </motion.button>
+          </BoutonJeu>
         ))}
-      </div>
-
-      <button
-        type="button"
-        onClick={onQuit}
-        className="mx-auto min-h-[44px] px-2 text-[13px] text-neige/45 underline-offset-4 hover:text-neige/80 hover:underline"
-      >
-        Abandonner
-      </button>
-    </div>
+      </Plateau>
+      </Plateau>
+    </Chassis>
   );
 }

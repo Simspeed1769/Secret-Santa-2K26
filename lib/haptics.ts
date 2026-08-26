@@ -2,11 +2,20 @@
  *  vibration sont deux canaux distincts, et l'un peut être coupé sans l'autre.
  *  iOS Safari n'implémente pas l'API — les appels y sont simplement sans effet. */
 
-type HapticPattern = 'tap' | 'open' | 'success' | 'error' | 'locked';
+type HapticPattern = 'tap' | 'bref' | 'double' | 'open' | 'success' | 'error' | 'locked';
 
 const PATTERNS: Record<HapticPattern, number | number[]> = {
   /** Effleurement d'un bouton. */
   tap: 8,
+  /** Une réussite, dans un jeu : brève. Elle acquiesce, elle ne félicite pas —
+   *  c'est la série qui félicite, et elle a son propre motif. */
+  bref: 14,
+  /** Un échec, dans un jeu : deux coups sourds.
+   *
+   *  La grammaire des jeux distingue « juste » et « faux » par le **nombre** de
+   *  coups, pas par leur force : sur un moteur haptique de téléphone d'entrée de
+   *  gamme, l'intensité ne se transmet pas, le rythme si. */
+  double: [14, 70, 14],
   /** Ouverture d'une porte : le « clac » puis la résonance. */
   open: [12, 40, 18],
   /** Bonne réponse : deux impulsions montantes. */

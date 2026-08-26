@@ -107,6 +107,23 @@
     border-bottom-color: rgba(240, 160, 60, 0.16);
   }
 
+  /* Feuille de contenu — le verre, mais posé sur un corps opaque.
+     `.verre` ne tient sa lisibilité que de son `backdrop-filter` ; or une feuille
+     qu'on déplie porte un `transform`, et un `backdrop-filter` sous transformation
+     ne rend plus le flou dans Chromium. La feuille de parcours laissait alors lire
+     « Bonsoir, Alice » en travers de son propre titre.
+     D'où ce corps `--nuit-2` — le token existe pour ça, « surfaces élevées,
+     feuilles de contenu ». Mêmes liserés que le verre : même famille, même lumière
+     attrapée en haut, même chaleur en bas. Et rien à recomposer par image. */
+  .feuille {
+    background:
+      linear-gradient(180deg, rgba(247, 244, 239, 0.055) 0%, rgba(247, 244, 239, 0.02) 55%, rgba(240, 160, 60, 0.045) 100%),
+      var(--color-nuit-2);
+    border: 1px solid rgba(247, 244, 239, 0.13);
+    border-top-color: rgba(247, 244, 239, 0.2);
+    border-bottom-color: rgba(240, 160, 60, 0.16);
+  }
+
   /* Grain de papier : une seule couche, fixe, posée sur toute la scène.
      Statique — jamais animée, jamais dupliquée. */
   .grain::after {
@@ -181,5 +198,39 @@
 
   .accelere {
     will-change: transform, opacity;
+  }
+
+  /* La respiration du repos, article 3 de la grammaire de jeu.
+     Voir RESPIRATION dans lib/games/grammaire.ts — les deux valeurs doivent
+     rester alignées, comme les durées de motion.ts le sont déjà plus haut.
+
+     En CSS et non en JavaScript : un sudoku porte quatre-vingt-une cases, et
+     quatre-vingt-une boucles d'animation pour un pour cent d'échelle serait un
+     budget dépensé là où personne ne regarde. Le compositeur sait faire cela pour
+     rien, puisqu'il n'y a que du transform.
+
+     La phase est décalée élément par élément (style inline, via repos()) : un
+     plateau qui respire d'un seul bloc respire comme une machine. */
+  @keyframes respiration {
+    0%,
+    100% {
+      transform: scale(1);
+    }
+    50% {
+      transform: scale(1.014);
+    }
+  }
+
+  .respire {
+    animation: respiration 4.5s ease-in-out infinite;
+  }
+
+  /* Le liseré de série : une bordure ambre posée par-dessus le plateau, dont on
+     ne fait varier que l'opacité et l'échelle. Jamais un box-shadow animé. */
+  .lisere-serie {
+    border: 1.5px solid rgba(240, 160, 60, 0.55);
+    box-shadow:
+      inset 0 0 22px rgba(240, 160, 60, 0.18),
+      0 0 26px rgba(240, 160, 60, 0.14);
   }
 }

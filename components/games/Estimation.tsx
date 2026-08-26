@@ -1,10 +1,20 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { animate, AnimatePresence, motion, useMotionValue, useMotionValueEvent } from 'motion/react';
 import { burst } from '@/components/fx/GoldBurst';
+import {
+  BoutonJeu,
+  Chassis,
+  EcranConsigne,
+  EcranFin,
+  Piece,
+  Plateau,
+  Signal,
+} from '@/components/games/chassis';
 import { play } from '@/lib/audio/engine';
 import { haptic } from '@/lib/haptics';
+import { evenementDuCoup, retour, type Evenement } from '@/lib/games/grammaire';
 import { EASE, SPRING } from '@/lib/motion';
 import { bornerScore, type GameProps } from '@/lib/games/types';
 
@@ -112,11 +122,20 @@ const PLANCHER = 10;
 
 /** La difficulté ne change que la largeur des paliers : elle resserre ou desserre la
  *  tolérance, elle ne touche ni au nombre de questions ni au contenu. */
-const REGLAGES: Record<GameProps['difficulty'], { facteur: number; libelle: string }> = {
-  facile: { facteur: 2, libelle: 'Facile' },
-  normal: { facteur: 1, libelle: 'Normal' },
-  difficile: { facteur: 0.5, libelle: 'Difficile' },
+const REGLAGES: Record<GameProps['difficulty'], { facteur: number }> = {
+  facile: { facteur: 2 },
+  normal: { facteur: 1 },
+  difficile: { facteur: 0.5 },
 };
+
+/** Où passe la frontière entre « juste » et « faux », pour la grammaire commune.
+ *
+ *  Ce jeu n'a pas de bonne réponse — c'est son propos, et le barème reste gradué.
+ *  Mais la grammaire, elle, n'a que deux signaux, et un jeu qui inventerait un
+ *  troisième retour rompt la promesse du châssis : le même geste doit vouloir dire
+ *  la même chose dans les six. On tranche donc à 65 points, c'est-à-dire à un quart
+ *  d'écart — au-delà, on n'a plus l'ordre de grandeur, et le dire est un service. */
+const SEUIL_JUSTE = 65;
 
 function noter(ecart: number, facteur: number): number {
   for (const palier of PALIERS) {
@@ -143,8 +162,199 @@ const pourcent = (part: number) => `${Math.round(part * 100)} %`;
  *  ordres de grandeur sans que le bas de l'échelle soit inutilisable. */
 const PAS = 1000;
 const valeurDe = (t: number, q: Question) => q.min * Math.pow(q.max / q.min, t);
-const positionDe = (valeur: number, q: Question) =>
-  Math.min(1, Math.max(0, Math.log(valeur / q.min) / Math.log(q.max / q.min)));
+
+/* ------------------------------------------------------------- la molette ---- */
+
+/** La saisie se fait sur une **molette lourde**, pas sur un curseur.
+ *
+ *  Un curseur se pose : on met le pouce à l’endroit voulu et c’est fini. Une molette
+ *  se **lance** : on la pousse, elle continue, elle ralentit, elle s’arrête. C’est le
+ *  seul geste de tout le calendrier qui ait une inertie, et il est ici parce que la
+ *  question posée n’est pas « quelle valeur » mais « quel ordre de grandeur » — on
+ *  cherche une zone, on la dépasse, on revient.
+ *
+ *  Deux décisions qui tiennent tout :
+ *
+ *  — **le poids.** `power` bas et `timeConstant` haut : le lancer va moins loin qu’un
+ *    défilement de liste, et il met plus longtemps à s’éteindre. Une molette légère
+ *    part au bout du monde au moindre geste et devient inutilisable sur trois ordres
+ *    de grandeur.
+ *  — **les crans.** La graduation est peinte une fois dans un dégradé répété, et l’on
+ *    ne translate que la bande. Aucun nœud par graduation — il en faudrait deux
+ *    cents — et rien d’animé que du `transform`.
+ */
+const MOLETTE = {
+  /** Course totale de la molette, en pixels, pour aller du minimum au maximum. */
+  course: 1120,
+  /** L’inertie. Voir `dragTransition` de Motion. */
+  poids: { power: 0.22, timeConstant: 460, modifyTarget: undefined } as const,
+  /** Nombre de crans qui sonnent sur toute la course. */
+  crans: 26,
+} as const;
+
+function Molette({
+  t,
+  verrouillee,
+  onChange,
+  onCran,
+  etiquette,
+  etiquetteValeur,
+  reducedMotion,
+}: {
+  /** Position courante, de 0 à 1. */
+  t: number;
+  verrouillee: boolean;
+  onChange: (t: number) => void;
+  onCran: () => void;
+  etiquette: string;
+  etiquetteValeur: string;
+  reducedMotion: boolean;
+}) {
+  const x = useMotionValue(-t * MOLETTE.course);
+  const cran = useRef(Math.round(t * MOLETTE.crans));
+
+  // Valider fige la molette : l'inertie d'un lancer peut courir une demi-seconde
+  // de plus, et rien ne doit plus bouger sous un chiffre déjà noté.
+  useEffect(() => {
+    if (verrouillee) x.stop();
+  }, [verrouillee, x]);
+
+  useMotionValueEvent(x, 'change', (valeur) => {
+    const suivant = Math.min(1, Math.max(0, -valeur / MOLETTE.course));
+    onChange(suivant);
+    const c = Math.round(suivant * MOLETTE.crans);
+    if (c !== cran.current) {
+      cran.current = c;
+      onCran();
+    }
+  });
+
+  return (
+    <div className="relative h-[74px] overflow-hidden rounded-[16px] border border-neige/10 bg-neige/[0.03]">
+      {/* La bande graduée. Elle déborde largement de part et d’autre pour qu’on ne
+          voie jamais son bout — une molette n’a pas de fin visible. */}
+      {/* La bande doit rester sous le cadre sur **toute** la course : sa largeur est
+          donc celle du cadre plus la course, débordant d'une demi-largeur de chaque
+          côté. Une bande trop courte sort du champ au bout de quelques centaines de
+          pixels — et comme c'est elle qu'on saisit, la molette cesse alors d'être
+          saisissable au moment précis où l'on en a le plus besoin. */}
+      <motion.div
+        className="absolute inset-y-0 cursor-grab active:cursor-grabbing"
+        style={{
+          x,
+          left: '-50%',
+          width: `calc(200% + ${MOLETTE.course}px)`,
+          touchAction: 'none',
+        }}
+        drag={verrouillee ? false : 'x'}
+        dragConstraints={{ left: -MOLETTE.course, right: 0 }}
+        dragElastic={0.04}
+        dragMomentum={!reducedMotion}
+        dragTransition={{ power: MOLETTE.poids.power, timeConstant: MOLETTE.poids.timeConstant }}
+      >
+        {/* Les graduations : un dégradé répété, peint une fois. Les grandes tous les
+            cinq crans, les petites entre. */}
+        <div
+          aria-hidden
+          className="absolute inset-x-0 top-1/2 h-6 -translate-y-1/2"
+          style={{
+            backgroundImage:
+              'repeating-linear-gradient(90deg, rgba(247,244,239,0.42) 0 1.5px, transparent 1.5px 16px)',
+          }}
+        />
+        <div
+          aria-hidden
+          className="absolute inset-x-0 top-1/2 h-11 -translate-y-1/2"
+          style={{
+            backgroundImage:
+              'repeating-linear-gradient(90deg, rgba(240,220,168,0.75) 0 2px, transparent 2px 80px)',
+          }}
+        />
+      </motion.div>
+
+      {/* Les deux voiles de bord : la graduation s’efface avant d’atteindre le cadre,
+          pour qu’on la sente continuer au-delà. */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-y-0 left-0 w-14"
+        style={{ background: 'linear-gradient(90deg, #131C2E 0%, rgba(19,28,46,0) 100%)' }}
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-y-0 right-0 w-14"
+        style={{ background: 'linear-gradient(270deg, #131C2E 0%, rgba(19,28,46,0) 100%)' }}
+      />
+
+      {/* L’index : il ne bouge jamais. C’est le repère, la molette passe dessous. */}
+      <div aria-hidden className="pointer-events-none absolute inset-y-0 left-1/2 w-0">
+        <div className="halo-or absolute top-1/2 left-0 h-16 w-16 -translate-x-1/2 -translate-y-1/2 rounded-full opacity-40" />
+        <div className="absolute top-1/2 left-0 h-12 w-[3px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-or-clair" />
+      </div>
+
+      {/* Le clavier garde la main : une molette au pouce n’est pas une molette au
+          clavier, et l’application tourne aussi sur desktop.
+      
+          `pointer-events: none` est ici la ligne essentielle. Sans elle, ce champ
+          invisible recouvre la molette et **intercepte le geste** : on croit lancer
+          la bande, on déplace en réalité un curseur natif, et toute l’inertie qu’on
+          vient d’écrire ne s’exécute jamais. Le clavier, lui, n’a pas besoin du
+          pointeur — la tabulation l’atteint, les flèches le pilotent. */}
+      <input
+        type="range"
+        min={0}
+        max={1000}
+        step={1}
+        value={Math.round(t * 1000)}
+        disabled={verrouillee}
+        onChange={(e) => {
+          const suivant = Number(e.target.value) / 1000;
+          x.set(-suivant * MOLETTE.course);
+        }}
+        aria-label={etiquette}
+        aria-valuetext={etiquetteValeur}
+        className="pointer-events-none absolute inset-0 h-full w-full appearance-none bg-transparent opacity-0"
+      />
+    </div>
+  );
+}
+
+/** Les cadences de la révélation. La barre et le compteur partagent la même : le
+ *  score **suit** la barre, il ne la double pas et ne la précède pas. */
+const REVELATION = { glissement: 0.14, remplissage: 0.8 } as const;
+
+/** Un nombre qui monte, exactement au rythme de la barre voisine.
+ *
+ *  Ni intervalle ni boucle : une valeur de mouvement animée par la même courbe que
+ *  la barre, arrondie à l’affichage. C’est ce qui garantit qu’ils arrivent ensemble
+ *  — deux minuteries séparées finiraient toujours par se décaler d’une frame ou deux,
+ *  et l’œil voit ce décalage-là. */
+function Compteur({
+  valeur,
+  duree,
+  retard,
+  reducedMotion,
+}: {
+  valeur: number;
+  duree: number;
+  retard: number;
+  reducedMotion: boolean;
+}) {
+  const [affiche, setAffiche] = useState(reducedMotion ? valeur : 0);
+  const compte = useMotionValue(0);
+
+  useMotionValueEvent(compte, 'change', (v) => setAffiche(Math.round(v)));
+
+  useEffect(() => {
+    if (reducedMotion) {
+      setAffiche(valeur);
+      return;
+    }
+    const commande = animate(compte, valeur, { duration: duree, delay: retard, ease: EASE.standard });
+    return () => commande.stop();
+  }, [valeur, duree, retard, reducedMotion, compte]);
+
+  return <>{affiche}</>;
+}
 
 interface Resultat {
   ecart: number;
@@ -157,7 +367,6 @@ export default function Estimation({
   onQuit,
   difficulty,
   reducedMotion,
-  muted,
 }: GameProps) {
   const reglage = REGLAGES[difficulty];
 
@@ -166,16 +375,19 @@ export default function Estimation({
   const [curseur, setCurseur] = useState(PAS / 2);
   const [revele, setRevele] = useState(false);
   const [resultats, setResultats] = useState<Resultat[]>([]);
-  const [scoreAffiche, setScoreAffiche] = useState(0);
+  const [serie, setSerie] = useState(0);
+  const [meilleureSerie, setMeilleure] = useState(0);
+  const [signal, setSignal] = useState<{ evenement: Evenement | null; coup: number }>({
+    evenement: null,
+    coup: 0,
+  });
 
-  const zone = useRef<HTMLDivElement>(null);
-  const axe = useRef<HTMLDivElement>(null);
-  const dernierCran = useRef(12);
+  /** La barre de proximité — c'est d'elle que part la gerbe, et elle seule. */
+  const barre = useRef<HTMLDivElement>(null);
 
   const question = QUESTIONS[index];
   const t = curseur / PAS;
   const estimation = significatif(valeurDe(t, question));
-  const tVerite = positionDe(question.verite, question);
 
   const dernier = resultats[resultats.length - 1];
 
@@ -185,40 +397,15 @@ export default function Estimation({
     return bornerScore(total / resultats.length);
   }, [resultats]);
 
-  /* ------------------------------------------- décompte du score en fin ---- */
-
-  useEffect(() => {
-    if (phase !== 'fin') return;
-    if (reducedMotion) {
-      setScoreAffiche(score);
-      return;
-    }
-    let courant = 0;
-    const pas = window.setInterval(() => {
-      courant += Math.max(1, Math.round(score / 24));
-      if (courant >= score) {
-        courant = score;
-        window.clearInterval(pas);
-        const rect = zone.current?.getBoundingClientRect();
-        if (rect) burst(rect.x + rect.width / 2, rect.y + rect.height * 0.35, 46);
-        play('sparkle');
-      }
-      setScoreAffiche(courant);
-    }, 28);
-    return () => window.clearInterval(pas);
-  }, [phase, score, reducedMotion]);
-
   /* ------------------------------------------------------------ curseur ---- */
 
-  const glisser = useCallback((valeur: number) => {
-    setCurseur(valeur);
-    // Vingt-cinq crans sur la course : le pouce sent l'échelle défiler.
-    const cran = Math.round((valeur / PAS) * 24);
-    if (cran !== dernierCran.current) {
-      dernierCran.current = cran;
-      haptic('tap');
-      play('tap');
-    }
+  /** La molette rend une position de 0 à 1 ; l'état la garde en pas entiers.
+   *
+   *  Les crans, eux, appartiennent à la molette : c'est elle qui sait quand la bande
+   *  en franchit un. Les compter ici en plus produisait deux clics par cran — un
+   *  défaut qu'on entend sans savoir le nommer. */
+  const glisser = useCallback((position: number) => {
+    setCurseur(position * PAS);
   }, []);
 
   /* ---------------------------------------------------------- validation ---- */
@@ -230,43 +417,48 @@ export default function Estimation({
     setResultats((liste) => [...liste, { ecart, points, estimation }]);
     setRevele(true);
 
-    /* Le retour est gradué : une estimation à 3 % ne s'entend pas comme une
-       estimation à un facteur trois. Sans le son, l'haptique monte d'un cran. */
-    if (points >= 85) {
-      play('correct');
-      haptic('success');
-    } else if (points >= 45) {
-      play('reveal');
-      haptic(muted ? 'open' : 'tap');
-    } else {
-      play('wrong');
-      haptic(muted ? 'open' : 'error');
-    }
+    /* La grammaire commune décide du signal — son, vibration, teinte. Ce jeu ne
+       choisit que le seuil, parce que « juste » n'a pas le même sens ici que dans
+       un calcul mental. */
+    const juste = points >= SEUIL_JUSTE;
+    const serieApres = juste ? serie + 1 : 0;
+    if (juste) setMeilleure((m) => Math.max(m, serieApres));
+    setSerie(serieApres);
+
+    const evenement = evenementDuCoup(juste, serieApres, serie);
+    retour(evenement, serieApres);
+    setSignal((s) => ({ evenement, coup: s.coup + 1 }));
 
     if (points >= 85 && !reducedMotion) {
-      // Le pic sonore tombe sur l'arrivée de l'aiguille, pas sur l'appui.
-      window.setTimeout(() => {
-        const rect = axe.current?.getBoundingClientRect();
-        if (rect) {
-          const x = rect.x + 22 + tVerite * (rect.width - 44);
-          burst(x, rect.y + rect.height / 2, points === 100 ? 34 : 18);
-        }
-        play('sparkle');
-      }, 260);
+      /* Le pic tombe quand la **barre** finit de se remplir, pas à l'appui : c'est
+         là que le joueur apprend son score, et une gerbe qui part une seconde trop
+         tôt récompense une chose qu'il n'a pas encore vue. */
+      window.setTimeout(
+        () => {
+          const rect = barre.current?.getBoundingClientRect();
+          if (rect) {
+            burst(
+              rect.x + rect.width * (points / 100),
+              rect.y + rect.height / 2,
+              points === 100 ? 34 : 18,
+            );
+          }
+          play('sparkle');
+        },
+        (REVELATION.glissement + 0.12 + REVELATION.remplissage) * 1000,
+      );
     }
-  }, [estimation, question.verite, reglage.facteur, muted, reducedMotion, tVerite]);
+  }, [estimation, question.verite, reglage.facteur, reducedMotion, serie]);
 
   const suivante = useCallback(() => {
-    play('tap');
-    haptic('tap');
+    // Ni son ni vibration ici : l'appui est déjà rendu par BoutonJeu, et deux
+    // « tap » sur le même geste s'entendent comme un défaut.
     if (index === QUESTIONS.length - 1) {
       setPhase('fin');
-      play('reveal');
       return;
     }
     setIndex((i) => i + 1);
     setCurseur(PAS / 2);
-    dernierCran.current = 12;
     setRevele(false);
   }, [index]);
 
@@ -274,43 +466,16 @@ export default function Estimation({
 
   if (phase === 'pret') {
     return (
-      <div className="flex flex-col gap-6">
-        <div>
-          <p className="font-display text-[11.5px] uppercase tracking-[0.32em] text-or/85">
-            Jeu · {reglage.libelle}
-          </p>
-          <h2 className="mt-2 font-display text-[27px] leading-tight text-neige">
-            L&apos;ordre de grandeur
-          </h2>
-          <p className="mt-3 text-[15px] leading-relaxed text-neige/85">
-            Six chiffres du métier, six curseurs. On ne vous demande pas la valeur exacte : les
-            points se comptent en écart relatif, et une estimation à un facteur deux en rapporte
-            encore.
-          </p>
-        </div>
-
-        <motion.button
-          type="button"
-          onClick={() => {
-            setPhase('jeu');
-            play('reveal');
-            haptic('open');
-          }}
-          whileTap={{ scale: 0.97 }}
-          transition={SPRING.micro}
-          className="h-[56px] rounded-[14px] bg-linear-to-b from-rouge-clair to-rouge font-semibold text-neige"
-        >
-          Commencer
-        </motion.button>
-
-        <button
-          type="button"
-          onClick={onQuit}
-          className="mx-auto min-h-[44px] px-2 text-[13.5px] text-neige/55 underline-offset-4 hover:text-neige hover:underline"
-        >
-          Plus tard
-        </button>
-      </div>
+      <EcranConsigne
+        titre="L'ordre de grandeur"
+        difficulte={difficulty}
+        onCommencer={() => setPhase('jeu')}
+        onQuit={onQuit}
+        reducedMotion={reducedMotion}
+      >
+        Six chiffres du métier, six curseurs. On ne vous demande pas la valeur exacte : les points
+        se comptent en écart relatif, et une estimation à un facteur deux en rapporte encore.
+      </EcranConsigne>
     );
   }
 
@@ -322,83 +487,36 @@ export default function Estimation({
     const precises = resultats.filter((r) => r.ecart <= 0.1).length;
 
     return (
-      <div ref={zone} className="flex flex-col items-center gap-6 py-2 text-center">
-        <p className="font-display text-[11.5px] uppercase tracking-[0.32em] text-or/85">
-          Six questions posées
-        </p>
-
-        <div className="relative grid place-items-center">
-          <div aria-hidden className="halo-or absolute -inset-12 rounded-full opacity-70" />
-          <motion.p
-            className="relative font-display text-[72px] leading-none texte-or"
-            initial={reducedMotion ? {} : { scale: 0.7, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={SPRING.pop}
-          >
-            {scoreAffiche}
-          </motion.p>
-          <p className="relative mt-1 text-[13px] tracking-[0.2em] text-givre uppercase">sur 100</p>
-        </div>
-
-        <div className="flex w-full justify-center gap-3">
-          {[
-            { valeur: pourcent(meilleur), libelle: 'meilleure estimation' },
-            { valeur: pourcent(moyen), libelle: 'écart moyen' },
-            { valeur: `${precises}/${QUESTIONS.length}`, libelle: 'à 10 % près' },
-          ].map((carte) => (
-            <div
-              key={carte.libelle}
-              className="flex-1 rounded-[14px] border border-neige/10 bg-neige/[0.04] px-2 py-3"
-            >
-              <p className="font-display text-[20px] leading-none text-neige">{carte.valeur}</p>
-              <p className="mt-1.5 text-[11px] leading-tight text-givre">{carte.libelle}</p>
-            </div>
-          ))}
-        </div>
-
-        <motion.button
-          type="button"
-          onClick={() => onComplete(score)}
-          whileTap={{ scale: 0.97 }}
-          transition={SPRING.micro}
-          className="h-[54px] w-full rounded-[14px] bg-linear-to-b from-rouge-clair to-rouge font-semibold text-neige"
-        >
-          Valider la case
-        </motion.button>
-      </div>
+      <EcranFin
+        entete="Six questions posées"
+        score={score}
+        cartes={[
+          { valeur: pourcent(meilleur), libelle: 'meilleure estimation' },
+          { valeur: pourcent(moyen), libelle: 'écart moyen' },
+          { valeur: `${precises}/${QUESTIONS.length}`, libelle: 'à 10 % près' },
+        ]}
+        onComplete={onComplete}
+        reducedMotion={reducedMotion}
+      />
     );
   }
 
   /* ------------------------------------------------------------- la partie --- */
 
-  const bas = Math.min(t, tVerite);
-  const ecartAxe = Math.abs(tVerite - t);
-
   return (
-    <div className="flex flex-col gap-5">
-      {/* Avancement : six segments, remplis par un calque doré en opacité. */}
-      <div>
-        <div className="flex items-baseline justify-between">
-          <span className="font-display text-[11.5px] uppercase tracking-[0.32em] text-or/85">
-            Question {index + 1} sur {QUESTIONS.length}
-          </span>
-          <span className="text-[12px] text-givre">{reglage.libelle}</span>
-        </div>
-        <div className="mt-2 flex gap-1.5">
-          {QUESTIONS.map((q, i) => (
-            <div key={q.enonce} className="h-1 flex-1 overflow-hidden rounded-full bg-neige/10">
-              <motion.div
-                className="h-full w-full rounded-full bg-linear-to-r from-or to-ambre"
-                initial={false}
-                animate={{ opacity: i < resultats.length ? 1 : i === index ? 0.35 : 0 }}
-                transition={{ duration: 0.25, ease: EASE.entree }}
-              />
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* L'énoncé. */}
+    <Chassis
+      etape={`Question ${index + 1} sur ${QUESTIONS.length}`}
+      avancement={resultats.length / QUESTIONS.length}
+      compteur={{ valeur: `${score}`, libelle: 'sur 100' }}
+      serie={serie}
+      onQuit={onQuit}
+      reducedMotion={reducedMotion}
+    >
+      <Plateau className="flex flex-col gap-5">
+      {/* L'énoncé. Le signal du coup s'y pose : c'est la question qu'on relit en
+          découvrant si l'on était loin. */}
+      <Piece reducedMotion={reducedMotion}>
+      <Signal evenement={signal.evenement} coup={signal.coup} reducedMotion={reducedMotion}>
       <div className="rounded-[18px] border border-neige/10 bg-neige/[0.04] px-4 py-4">
         <motion.p
           key={question.enonce}
@@ -410,168 +528,161 @@ export default function Estimation({
           {question.enonce}
         </motion.p>
       </div>
+      </Signal>
+      </Piece>
 
-      {/* La valeur choisie, en grand. Elle se retire pour laisser place à la vérité. */}
-      <div className="grid place-items-center">
-        <motion.p
-          className="font-display text-[38px] leading-none texte-or"
-          animate={{ scale: revele ? 0.78 : 1, opacity: revele ? 0.6 : 1 }}
-          transition={reducedMotion ? { duration: 0.2, ease: EASE.entree } : SPRING.pop}
-        >
-          {nombreFr(estimation)}
-        </motion.p>
-        <p className="mt-1.5 text-[12px] tracking-[0.14em] text-givre uppercase">{question.unite}</p>
-      </div>
+      {/* La valeur choisie, en grand — et la vérité qui vient **se poser à côté**.
 
-      {/* L'axe. Il sert de curseur, puis de comparaison — le pouce ne bouge plus, la
-          vérité vient se poser dessus. Tout est en transform. */}
-      <div ref={axe} className="relative h-[64px]">
-        <div className="absolute inset-x-[22px] top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-neige/10" />
-
-        {/* Remplissage jusqu'au pouce. */}
-        <div className="absolute inset-x-[22px] top-1/2 h-1.5 -translate-y-1/2 overflow-hidden rounded-full">
-          <div
-            className="h-full w-full origin-left rounded-full bg-linear-to-r from-or/70 to-ambre/70"
-            style={{ transform: `scaleX(${t})` }}
-          />
-        </div>
-
-        {/* Segment d'écart, de l'estimation à la vérité. */}
-        <AnimatePresence>
-          {revele && ecartAxe > 0.002 && (
-            <motion.div
-              key="ecart"
-              aria-hidden
-              className="pointer-events-none absolute inset-x-[22px] top-1/2 h-0"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.2, ease: EASE.entree }}
-            >
-              <div className="relative h-0 w-full" style={{ transform: `translateX(${bas * 100}%)` }}>
-                <motion.div
-                  className="absolute top-0 left-0 h-[2px] w-full origin-left -translate-y-1/2 rounded-full bg-or/40"
-                  initial={{ scaleX: 0 }}
-                  animate={{ scaleX: ecartAxe }}
-                  transition={reducedMotion ? { duration: 0.2, ease: EASE.entree } : SPRING.sheet}
-                />
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* Le pouce. */}
-        <div className="pointer-events-none absolute inset-x-[22px] top-1/2 h-0">
-          <div className="relative h-0 w-full" style={{ transform: `translateX(${t * 100}%)` }}>
-            <motion.div
-              className="absolute top-0 left-0 h-11 w-11 -translate-x-1/2 -translate-y-1/2 rounded-full border border-or/60 bg-linear-to-b from-or-clair to-or"
-              animate={{ scale: revele ? 0.62 : 1 }}
+          Les deux chiffres partagent la même ligne parce que c'est ce qu'on veut
+          comparer : mettre la vérité dans une carte plus bas obligerait l'œil à
+          faire l'aller-retour, et c'est justement l'écart entre les deux qui est
+          l'information. Le `layout` de Motion déplace l'estimation vers la gauche
+          pendant que la vérité arrive — un seul mouvement, en transform. */}
+      <Piece reducedMotion={reducedMotion} className="grid place-items-center">
+        <div className="flex items-end justify-center gap-5">
+          <motion.div layout={!reducedMotion} className="text-center">
+            <motion.p
+              className="font-display text-[38px] leading-none texte-or"
+              animate={{ scale: revele ? 0.86 : 1 }}
               transition={reducedMotion ? { duration: 0.2, ease: EASE.entree } : SPRING.pop}
-            />
-          </div>
-        </div>
-
-        {/* L'aiguille de la vérité : elle part de l'estimation et se pose en dépassant. */}
-        <AnimatePresence>
-          {revele && (
-            <motion.div
-              key="aiguille"
-              aria-hidden
-              className="pointer-events-none absolute inset-x-[22px] top-1/2 h-0"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.18, ease: EASE.entree }}
             >
-              <motion.div
-                className="relative h-0 w-full"
-                initial={{ x: `${t * 100}%` }}
-                animate={{ x: `${tVerite * 100}%` }}
-                transition={reducedMotion ? { duration: 0.22, ease: EASE.entree } : SPRING.pop}
-              >
-                <div className="absolute top-0 left-0 h-[46px] w-[3px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-or-clair" />
-              </motion.div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* Le curseur natif, invisible : toute la bande de 64 px est tactile, et les
-            flèches du clavier continuent de fonctionner. */}
-        <input
-          type="range"
-          min={0}
-          max={PAS}
-          step={1}
-          value={curseur}
-          disabled={revele}
-          onChange={(e) => glisser(Number(e.target.value))}
-          aria-label={`${question.enonce}, en ${question.unite}`}
-          aria-valuetext={`${nombreFr(estimation)} ${question.unite}`}
-          className="absolute inset-0 h-full w-full appearance-none bg-transparent opacity-0 disabled:pointer-events-none"
-        />
-      </div>
-
-      <div className="-mt-3 flex justify-between px-1 text-[11.5px] text-givre">
-        <span>{nombreFr(question.min)}</span>
-        <span>{nombreFr(question.max)}</span>
-      </div>
-
-      {/* La révélation. */}
-      <AnimatePresence mode="wait">
-        {revele && dernier ? (
-          <motion.div
-            key={`revelation-${index}`}
-            className="rounded-[18px] border border-or/25 bg-or/[0.07] px-4 py-4"
-            initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0 }}
-            transition={reducedMotion ? { duration: 0.22, ease: EASE.entree } : SPRING.sheet}
-          >
-            <div className="flex items-baseline justify-between gap-3">
-              <div>
-                <p className="text-[11px] tracking-[0.18em] text-givre uppercase">Valeur réelle</p>
-                <motion.p
-                  className="mt-1 font-display text-[26px] leading-none text-neige"
-                  initial={reducedMotion ? {} : { scale: 0.8, opacity: 0 }}
-                  animate={{ scale: 1, opacity: 1 }}
-                  transition={reducedMotion ? { duration: 0.22 } : { ...SPRING.pop, delay: 0.16 }}
-                >
-                  {nombreFr(question.verite)}{' '}
-                  <span className="font-sans text-[13px] text-givre">{question.unite}</span>
-                </motion.p>
-              </div>
-              <div className="text-right">
-                <p className="font-display text-[22px] leading-none texte-or">{dernier.points}</p>
-                <p className="mt-1 text-[11px] text-givre">écart de {pourcent(dernier.ecart)}</p>
-              </div>
-            </div>
-
-            <p className="mt-3 text-[13.5px] leading-relaxed text-neige/80">{question.contexte}</p>
+              {/* Le chiffre se fige sur la valeur validée : la molette peut encore
+                  finir son inertie, ce n'est plus elle qu'on note. */}
+              {nombreFr(revele && dernier ? dernier.estimation : estimation)}
+            </motion.p>
+            <p className="mt-1.5 text-[12px] tracking-[0.14em] text-givre uppercase">
+              {revele ? 'votre estimation' : question.unite}
+            </p>
           </motion.div>
-        ) : null}
-      </AnimatePresence>
 
-      <motion.button
-        type="button"
-        onClick={revele ? suivante : valider}
-        whileTap={{ scale: 0.97 }}
-        transition={SPRING.micro}
-        className="h-[56px] rounded-[14px] bg-linear-to-b from-rouge-clair to-rouge font-semibold text-neige"
-      >
-        {revele
-          ? index === QUESTIONS.length - 1
-            ? 'Voir le résultat'
-            : 'Question suivante'
-          : 'Valider mon estimation'}
-      </motion.button>
+          <AnimatePresence>
+            {revele && (
+              <motion.div
+                key={`verite-${index}`}
+                layout={!reducedMotion}
+                className="text-center"
+                initial={reducedMotion ? { opacity: 0 } : { opacity: 0, x: -64, scale: 0.8 }}
+                animate={{ opacity: 1, x: 0, scale: 1 }}
+                exit={{ opacity: 0 }}
+                transition={
+                  reducedMotion
+                    ? { duration: 0.22 }
+                    : { ...SPRING.sheet, delay: REVELATION.glissement }
+                }
+              >
+                <p className="font-display text-[38px] leading-none text-neige">
+                  {nombreFr(question.verite)}
+                </p>
+                <p className="mt-1.5 text-[12px] tracking-[0.14em] text-givre uppercase">
+                  valeur réelle
+                </p>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+      </Piece>
 
-      <button
-        type="button"
-        onClick={onQuit}
-        className="mx-auto min-h-[44px] px-2 text-[13px] text-neige/45 underline-offset-4 hover:text-neige/80 hover:underline"
-      >
-        Abandonner
-      </button>
-    </div>
+      {/* La molette. Elle porte toute la saisie ; après validation elle se verrouille
+          et cesse d'être une commande — elle devient le décor de la révélation. */}
+      <Piece reducedMotion={reducedMotion}>
+        <Molette
+          // Une molette par question : sans cette clé, la bande garderait la
+          // position de la question précédente pendant que le chiffre, lui, serait
+          // reparti du milieu.
+          key={index}
+          t={t}
+          verrouillee={revele}
+          onChange={glisser}
+          onCran={() => {
+            haptic('tap');
+            play('tap');
+          }}
+          etiquette={`${question.enonce}, en ${question.unite}`}
+          etiquetteValeur={`${nombreFr(estimation)} ${question.unite}`}
+          reducedMotion={reducedMotion}
+        />
+
+        <div className="mt-2 flex justify-between px-1 text-[11.5px] text-givre">
+          <span>{nombreFr(question.min)}</span>
+          <span>{nombreFr(question.max)}</span>
+        </div>
+      </Piece>
+
+      {/* La révélation.
+          Trois temps liés : la vérité **glisse** depuis l'estimation et vient se
+          poser à côté d'elle ; la barre de proximité se remplit jusqu'à la position
+          atteinte ; le score compte en même temps que la barre avance. Le chiffre ne
+          tombe pas du ciel — on le voit se gagner. */}
+      <Piece reducedMotion={reducedMotion}>
+        <AnimatePresence mode="wait">
+          {revele && dernier ? (
+            <motion.div
+              key={`revelation-${index}`}
+              className="rounded-[18px] border border-or/25 bg-or/[0.07] px-4 py-4"
+              initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              transition={reducedMotion ? { duration: 0.22, ease: EASE.entree } : SPRING.sheet}
+            >
+              {/* La barre de proximité : elle se remplit **jusqu'à** la position
+                  atteinte, et le compteur la suit. Cent pour cent, c'est la valeur
+                  exacte ; zéro, un ordre de grandeur d'écart. */}
+              <div className="mt-4">
+                <div
+                  ref={barre}
+                  className="relative h-2 overflow-hidden rounded-full bg-neige/10"
+                >
+                  <motion.div
+                    className="absolute inset-0 origin-left rounded-full bg-linear-to-r from-bordeaux via-ambre to-or-clair"
+                    initial={{ scaleX: 0 }}
+                    animate={{ scaleX: Math.max(0.02, dernier.points / 100) }}
+                    transition={
+                      reducedMotion
+                        ? { duration: 0.24, ease: EASE.entree }
+                        : {
+                            duration: REVELATION.remplissage,
+                            delay: REVELATION.glissement + 0.12,
+                            ease: EASE.standard,
+                          }
+                    }
+                  />
+                </div>
+
+                <div className="mt-2 flex items-baseline justify-between">
+                  <p className="text-[11.5px] text-givre">écart de {pourcent(dernier.ecart)}</p>
+                  <p className="font-display text-[20px] leading-none texte-or">
+                    <Compteur
+                      valeur={dernier.points}
+                      duree={REVELATION.remplissage}
+                      retard={REVELATION.glissement + 0.12}
+                      reducedMotion={reducedMotion}
+                    />{' '}
+                    <span className="font-sans text-[12px] text-givre">points</span>
+                  </p>
+                </div>
+              </div>
+
+              <p className="mt-3 text-[13.5px] leading-relaxed text-neige/80">{question.contexte}</p>
+            </motion.div>
+          ) : null}
+        </AnimatePresence>
+      </Piece>
+
+      <Piece reducedMotion={reducedMotion}>
+        <BoutonJeu
+          ton="primaire"
+          reducedMotion={reducedMotion}
+          respire
+          onPress={revele ? suivante : valider}
+        >
+          {revele
+            ? index === QUESTIONS.length - 1
+              ? 'Voir le résultat'
+              : 'Question suivante'
+            : 'Valider mon estimation'}
+        </BoutonJeu>
+      </Piece>
+      </Plateau>
+    </Chassis>
   );
 }

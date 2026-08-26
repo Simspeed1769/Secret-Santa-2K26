@@ -1,0 +1,14 @@
+import { initializeApp } from 'firebase-admin/app';
+import { getAuth } from 'firebase-admin/auth';
+import { getFirestore } from 'firebase-admin/firestore';
+process.env.FIREBASE_AUTH_EMULATOR_HOST ??= '127.0.0.1:9099';
+process.env.FIRESTORE_EMULATOR_HOST ??= '127.0.0.1:8080';
+initializeApp({ projectId: 'demo-secret-santa' });
+const user = await getAuth().getUserByEmail(process.argv[2] ?? 'chloe@forsides.com');
+const db = getFirestore();
+const docs = await db.collection(`users/${user.uid}/progress`).get();
+const lot = db.batch();
+docs.forEach((d) => lot.delete(d.ref));
+await lot.commit();
+console.log(`  progression effacée : ${docs.size} jour(s)`);
+process.exit(0);
