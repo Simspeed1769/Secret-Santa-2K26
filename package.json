@@ -29,7 +29,8 @@
     "mesurer": "node scripts/mesurer-decor.mjs",
     "nettoyer": "node scripts/nettoyer-decor.mjs",
     "bouge": "node scripts/ca-bouge.mjs",
-    "paysage": "node scripts/paysage.mjs"
+    "paysage": "node scripts/paysage.mjs",
+    "bande": "node scripts/decouper-bande.mjs"
   },
   "dependencies": {
     "firebase": "^12.17.1",

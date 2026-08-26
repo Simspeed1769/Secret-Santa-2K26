@@ -9,7 +9,7 @@ import { AMPLITUDE, COUCHES } from '@/lib/couches';
 import { FONDS, rapport } from '@/lib/decor-mesures';
 import { Voile } from '@/components/calendar/Pose';
 
-/** L'horizon — la couche L0.
+/** Le ciel — nuages, brume, et la ligne d'horizon.
  *
  *  **Ce n'est pas une collection de sprites, c'est une bande.** L'ancienne version
  *  posait chaque montagne comme un objet, centré, à sa largeur propre : on voyait
@@ -45,158 +45,10 @@ import { Voile } from '@/components/calendar/Pose';
  *  nuage avancer, assez pour que le ciel ne soit jamais deux fois le même quand on
  *  revient. */
 
-/* ============================================================== les bandes === */
-
-interface Bande {
-  nom: string;
-  /** Hauteur de la bande, en fraction de la largeur de colonne. */
-  hauteur: number;
-  /** De combien sa base remonte au-dessus de la ligne d'horizon, en pixels.
-   *  Plus c'est loin, plus c'est haut : c'est cet étagement qui fait la distance. */
-  recul: number;
-  /** Nombre de copies posées côte à côte. */
-  copies: number;
-}
-
-/** Du plus loin au plus proche. L'ordre du tableau est l'ordre de peinture. */
-/** Hauteurs divisées par deux depuis que le sol est en neige.
- *
- *  Sur un sol bordeaux, une bande d'arbres haute et franche faisait le contraste
- *  qui manquait. Sur de la neige pâle, la même bande devient un **mur** : elle
- *  écrase l'horizon, et sa rencontre avec le sol pose une arête bleu contre
- *  blanc que rien n'adoucit. Un lointain nocturne est bas et sourd ; s'il se
- *  détache, c'est qu'il n'est plus lointain. */
-const BANDES: readonly Bande[] = [
-  { nom: 'montagnes', hauteur: 0.23, recul: 52, copies: 3 },
-  { nom: 'montagne', hauteur: 0.19, recul: 31, copies: 3 },
-  { nom: 'sapins-horizon', hauteur: 0.15, recul: 13, copies: 4 },
-  { nom: 'sapins-lointain', hauteur: 0.1, recul: 0, copies: 4 },
-];
-
-/** Hauteur du fondu vers le sol, en pixels. Le brief en demande quarante, et
- *  quarante suffisent : plus court on voit l'arête, plus long la montagne perd
- *  son pied et se met à flotter. */
-const FONDU_SOL = 40;
-
-/** Fondu du haut, en fraction de la hauteur de la bande.
- *
- *  Le sentier vit dans un conteneur qui commence sous l'en-tête, et il rogne ce
- *  qui dépasse — sans quoi une montagne passerait devant « Bonsoir, Alice ». Une
- *  bande plus haute que le ciel disponible se faisait donc **couper au carré**, et
- *  l'on retrouvait le trait horizontal plein cadre qu'on venait d'éliminer en bas.
- *
- *  Plutôt que de rapetisser les montagnes jusqu'à ce qu'elles tiennent — elles
- *  perdraient leur masse, qui est tout ce qu'elles apportent — on dissout leur
- *  sommet dans le ciel. C'est aussi ce que fait la nuit : on ne voit jamais où
- *  finit une montagne à minuit. Le rognage tombe alors dans du transparent. */
-const FONDU_CIEL = 0.34;
-
-/** Débordement latéral : la bande fait ce multiple de la colonne. */
-const DEBORDEMENT = 1.9;
-
-/** Largeur de référence pour la hauteur des bandes, en pixels. C'est la colonne
- *  du design — tout est dessiné et jugé à cette échelle. */
-const REFERENCE = 480;
-
-/** Une bande d'horizon : un motif répété, fondu par le bas, teinté par un voile. */
-function BandeHorizon({
-  bande,
-  colonne,
-  yHorizon,
-  reduit,
-}: {
-  bande: Bande;
-  colonne: number;
-  yHorizon: number;
-  reduit: boolean;
-}) {
-  const derive = useMotionValue(0);
-  // La hauteur se mesure sur une **largeur de référence**, jamais sur celle de la
-  // fenêtre. Calée sur la fenêtre, la même bande faisait cent dix pixels sur un
-  // téléphone et trois cent trente sur un écran de bureau : le lointain y
-  // devenait un mur, et la maison une figurine posée devant. Un horizon ne
-  // grandit pas parce qu'on élargit la fenêtre — on en voit simplement plus.
-  const hauteurPx = bande.hauteur * Math.min(colonne, REFERENCE);
-  const largeurTotale = colonne * DEBORDEMENT;
-  // Et le nombre de copies suit la largeur : quatre copies etirees sur deux mille
-  // sept cents pixels laissaient voir la repetition du motif.
-  const copies = Math.max(bande.copies, Math.ceil(largeurTotale / 300));
-  const base = yHorizon - bande.recul;
-  const haut = base - hauteurPx;
-
-  // Les copies se chevauchent d'un sixième : sans recouvrement, deux dessins à
-  // fond transparent laissent une fente de ciel entre eux, et la fente est une
-  // arête de plus.
-  const pas = largeurTotale / (copies - 0.85);
-  const largeurCopie = pas * 1.2;
-
-  useEffect(() => {
-    if (reduit) return;
-    const amplitude = AMPLITUDE * COUCHES.L0.parallaxe;
-    return onFrame(() => {
-      const ecart = defilement.y + window.innerHeight / 2 - base;
-      derive.set(amplitude * Math.tanh((ecart * COUCHES.L0.parallaxe) / amplitude));
-    });
-  }, [base, derive, reduit]);
-
-  const fondu =
-    `linear-gradient(to bottom, transparent 0%, #000 ${Math.round(FONDU_CIEL * 100)}%,` +
-    ` #000 calc(100% - ${FONDU_SOL}px), transparent 100%)`;
-
-  return (
-    <motion.div
-      aria-hidden
-      className="pointer-events-none absolute left-1/2"
-      style={{
-        top: haut,
-        width: largeurTotale,
-        height: hauteurPx,
-        marginLeft: -largeurTotale / 2,
-        // Le fondu vers le sol est posé sur la bande entière, copies comprises :
-        // c'est la ligne de contact avec la neige, elle est horizontale et unique.
-        maskImage: fondu,
-        WebkitMaskImage: fondu,
-        filter: COUCHES.L0.flou ? `blur(${COUCHES.L0.flou}px)` : undefined,
-        y: reduit ? 0 : derive,
-      }}
-    >
-      {Array.from({ length: copies }, (_, i) => {
-        const hauteurCopie = largeurCopie / rapport(FONDS, bande.nom);
-        return (
-          <span
-            key={i}
-            className="absolute"
-            style={{
-              left: i * pas - (largeurCopie - pas) / 2,
-              bottom: 0,
-              width: largeurCopie,
-              height: hauteurCopie,
-              // Un rang sur deux retourné : la crête cesse de se répéter à
-              // l'identique sans qu'on ait à dessiner un second fichier.
-              transform: i % 2 === 1 ? 'scaleX(-1)' : undefined,
-            }}
-          >
-            <span
-              className="absolute inset-0"
-              style={{
-                backgroundImage: `url(/images/fonds/${bande.nom}.webp)`,
-                backgroundSize: '100% 100%',
-                backgroundRepeat: 'no-repeat',
-              }}
-            />
-            {/* Deux voiles, et non un. Celui de nuit **assombrit** sans
-                désaturer : les sapins de fond restaient donc d'un bleu franc,
-                aussi saturé qu'un motif du premier plan, et l'œil les ramenait au
-                même plan. Le second lave la couleur vers le givre. C'est ce qui
-                distingue un lointain d'un objet peint en plus sombre. */}
-            <Voile nom={bande.nom} dossier="fonds" couche="L0" />
-            <Voile nom={bande.nom} dossier="fonds" couche="L0" couleur="#8FA8C4" opacite={0.42} />
-          </span>
-        );
-      })}
-    </motion.div>
-  );
-}
+/* Les bandes de paysage vivaient ici. Elles sont parties dans
+   `BandesDeZone.tsx` le jour où elles ont cessé d'être quatre sprites répétés
+   pour devenir deux fonds peints par zone. Ce fichier ne garde que le ciel —
+   nuages et brume — qui n'appartient à aucune zone. */
 
 /* ============================================================== les nuages === */
 
@@ -327,16 +179,6 @@ export default function Horizon({
       className="pointer-events-none absolute left-1/2 top-0 h-full overflow-hidden"
       style={{ width: large, marginLeft: -large / 2 }}
     >
-      {BANDES.map((bande) => (
-        <BandeHorizon
-          key={bande.nom + bande.recul}
-          bande={bande}
-          colonne={large}
-          yHorizon={yHorizon}
-          reduit={reduit}
-        />
-      ))}
-
       {ciel.map((nuage, i) => (
         <NuageQuiPasse
           key={`${nuage.nom}-${i}`}

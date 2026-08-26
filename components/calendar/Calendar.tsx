@@ -9,6 +9,7 @@ import Ruban from '@/components/calendar/Ruban';
 import Motifs from '@/components/calendar/Motifs';
 import Chalet from '@/components/calendar/Chalet';
 import Horizon, { BrumeHorizon } from '@/components/calendar/Horizon';
+import BandesDeZone from '@/components/calendar/BandesDeZone';
 import Sol from '@/components/calendar/Sol';
 import TraineauGare from '@/components/calendar/TraineauGare';
 import LogoBonnet from '@/components/accueil/LogoBonnet';
@@ -522,6 +523,18 @@ export default function Calendar() {
               path={trail.pathRuban}
             />
           )}
+          {/* Les fonds peints, deux par zone. Ils remplacent les sprites repetes
+              de l'horizon : on ne voit plus quatre fois le meme motif du 1er au
+              24, on traverse quatre lieux. */}
+          {trail && (
+            <BandesDeZone
+              positions={trail.positions}
+              yHorizon={trail.yHorizon}
+              hauteur={trail.height}
+              largeurEcran={largeurEcran}
+            />
+          )}
+          {/* Le ciel garde ses nuages et sa brume : ils ne sont d'aucune zone. */}
           {trail && (
             <Horizon largeur={largeur} largeurEcran={largeurEcran} yHorizon={trail.yHorizon} />
           )}
@@ -556,9 +569,9 @@ export default function Calendar() {
               premier soir : celui qui passe dans le ciel se rate, celui-ci non. */}
           {trail && (
             <TraineauGare
-              x={Math.max(72, trail.xChalet - trail.tailleChalet * 0.62)}
-              y={trail.yHorizon + 34}
-              taille={Math.min(132, trail.tailleChalet * 0.6)}
+              x={8}
+              y={trail.yHorizon + 42}
+              taille={Math.min(74, trail.tailleChalet * 0.34)}
             />
           )}
 

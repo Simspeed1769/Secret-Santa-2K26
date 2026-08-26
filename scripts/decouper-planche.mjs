@@ -178,6 +178,29 @@ const PLANCHES = {
       ['sapins-lointain', 2340],
     ],
   },
+  7: {
+    titre: 'Le traîneau — cinq silhouettes',
+    dossier: DECOR,
+    /** La sixième case est vide : la planche en compte cinq, en grille 3 × 2.
+     *
+     *  Ces dessins remplacent la silhouette tracée au canvas
+     *  (`components/fx/silhouette.ts`), qui était lisible en vol — à trente
+     *  pixels et en mouvement, une forme suffit — et illisible à l'arrêt près du
+     *  chalet, où on a tout le temps de la regarder. Un trait de code ne vaut pas
+     *  un dessin dès qu'on s'arrête dessus. */
+    objets: [
+      ['traineau-gare', 450],
+      ['pere-noel', 270],
+      ['renne-debout', 330],
+      ['renne-repos', 330],
+      ['attelage', 570],
+    ],
+  },
+  8: {
+    titre: 'Le lac gelé',
+    dossier: DECOR,
+    objets: [['lac-gele', 900]],
+  },
   6: {
     titre: 'Le chalet — on ne garde que l’état éteint',
     dossier: 'public',
@@ -225,14 +248,16 @@ const SEC = flag('sec');
  *  numéro écrit huit fichiers sous les noms d'une autre planche, et rien ne le
  *  signale. Le déduire du nom retire une occasion de se tromper. */
 function numeroDuNom(chemin) {
-  const trouve = /planche[-_ ]?([1-6])/i.exec(basename(chemin ?? ''));
+  // Une a huit. Les planches 9 a 12 sont des bandes de paysage et se decoupent
+  // avec `npm run bande` : elles n'ont ni fond magenta ni couloirs.
+  const trouve = /planche[-_ ]?([1-8])/i.exec(basename(chemin ?? ''));
   return trouve ? Number(trouve[1]) : NaN;
 }
 
 const numero = args.some((a) => a.startsWith('--planche=')) ? Number(opt('planche', '')) : numeroDuNom(source);
 
 if (!source || !existsSync(source)) {
-  console.error('Usage : npm run decoupe -- <planche.png> --planche=<1-6> [--sec]');
+  console.error('Usage : npm run decoupe -- <planche.png> --planche=<1-8> [--sec]');
   if (source) console.error(`Fichier introuvable : ${source}`);
   process.exit(1);
 }

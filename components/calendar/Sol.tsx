@@ -1,9 +1,14 @@
 'use client';
 
+import Image from 'next/image';
 import { useMemo } from 'react';
 import { useMouvementReduit } from '@/lib/mouvement';
 import { bornesZones, melange, FONDU_ZONE, type BorneZone } from '@/lib/zones';
+import { DECOR } from '@/lib/decor-mesures';
 import type { DoorPosition } from '@/components/calendar/trail';
+
+/** Dimensions du lac peint. */
+const LAC = DECOR['lac-gele'] ?? [900, 349];
 
 /** Le sol.
  *
@@ -189,19 +194,11 @@ export default function Sol({
     const clairiere = bornes.find((z) => z.cle === 'clairiere');
     const lac = clairiere
       ? {
+          // Au milieu de sa zone, et non en haut comme les bandes : un lac n'est
+          // pas un fond, c'est un endroit du sol qu'on longe.
           cy: (clairiere.haut + clairiere.bas) / 2 - hautSol,
-          rx: REPERE * 0.54,
-          // Aplati : une ellipse presque ronde se lit comme une tache, une ellipse
-          // ecrasee se lit comme une surface vue de biais. C'est le meme rapport
-          // que l'ombre au sol d'un objet, et pour la meme raison.
-          ry: Math.min(105, (clairiere.bas - clairiere.haut) * 0.2),
-          couleur: melange(clairiere.sol, 0.1),
-          craquelures: Array.from({ length: 6 }, () => ({
-            x1: (0.3 + alea() * 0.4) * REPERE,
-            y1: (alea() - 0.5) * 120,
-            x2: (0.3 + alea() * 0.4) * REPERE,
-            y2: (alea() - 0.5) * 120,
-          })),
+          largeur: largeurColonne * 1.15,
+          hauteur: (largeurColonne * 1.15) / (LAC[0] / LAC[1]),
         }
       : null;
 
@@ -246,13 +243,12 @@ export default function Sol({
       }));
     });
 
-    void lac;
-    return { fond, congeres, points, traces, hautSol, hauteurSol };
-  }, [positions, yHorizon, hauteur]);
+    return { fond, congeres, lac, points, traces, hautSol, hauteurSol };
+  }, [positions, yHorizon, hauteur, largeurColonne]);
 
   if (hauteur <= 0 || largeurEcran <= 0) return null;
 
-  const { fond, congeres, points, traces, hautSol, hauteurSol } = dessin;
+  const { fond, congeres, lac, points, traces, hautSol, hauteurSol } = dessin;
 
   return (
     <div
@@ -269,6 +265,34 @@ export default function Sol({
         background: fond,
       }}
     >
+      {/* **Le lac gelé de la clairière**, peint.
+          Tracé en code — une ellipse plus claire et quelques traits — il se lisait
+          comme une rayure posée sur la neige. La planche 8 le remplace : glace
+          bleue, craquelures fines, ourlet de neige, un reflet de lune. Il est
+          peint **sous** les congères : la neige avance sur ses bords, comme elle
+          le fait sur une vraie rive. */}
+      {lac && (
+        <div
+          className="absolute left-1/2"
+          style={{
+            top: lac.cy - lac.hauteur / 2,
+            width: lac.largeur,
+            height: lac.hauteur,
+            marginLeft: -lac.largeur / 2,
+            opacity: 0.9,
+          }}
+        >
+          <Image
+            src="/images/decor/lac-gele.webp"
+            alt=""
+            width={LAC[0]}
+            height={LAC[1]}
+            unoptimized
+            className="h-full w-full object-fill"
+          />
+        </div>
+      )}
+
       {/* Le relief. Étiré à la largeur réelle : une dune n'a pas de proportion
           juste, et l'étirement évite de recalculer le tracé par largeur d'écran. */}
       <svg
@@ -304,11 +328,7 @@ export default function Sol({
           <path key={i} d={c.d} fill={`url(#congere-${i})`} />
         ))}
 
-        {/* Le lac gelé attend sa planche peinte. Tracé en code — une ellipse
-            plus claire et quelques traits — il se lisait comme une **rayure**
-            posée sur la neige, et non comme une surface de glace. Sa géométrie
-            est calculée juste au-dessus et prête à recevoir le dessin. */}
-      </svg>
+        </svg>
 
       {/* **La lumière du chemin, en un seul dégradé.**
 

@@ -1,81 +1,104 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
-import { traineauGare } from '@/components/fx/silhouette';
+import Image from 'next/image';
 import { Ombre } from '@/components/calendar/Pose';
+import { DECOR, rapport } from '@/lib/decor-mesures';
 
 /** Le traîneau garé, dans la neige à côté du chalet.
  *
- *  **Il est là dès le premier soir.** Le traîneau volant passait toutes les deux
- *  minutes et se ratait : on levait les yeux une seconde trop tard. Celui-ci ne
- *  se rate pas — il ne bouge pas. C'est une présence gagnée plutôt qu'une chance
- *  à saisir, et elle dit la même chose que le chalet : c'est là qu'on va.
+ *  **Il est là dès le premier soir.** Le traîneau volant passe dans le ciel et se
+ *  rate : on lève les yeux une seconde trop tard. Celui-ci ne se rate pas — il ne
+ *  bouge pas. C'est une présence gagnée plutôt qu'une chance à saisir, et elle dit
+ *  la même chose que le chalet : c'est là qu'on va.
  *
- *  Dessiné au canvas comme son jumeau volant, avec le **même** module de
- *  silhouette : deux traîneaux dessinés par deux mains différentes seraient deux
- *  traîneaux. Une seule peinture, au montage — il n'y a rien à animer ici, donc
- *  rien à abonner à la boucle. C'est le seul canvas du projet qui ne consomme
- *  aucune image par seconde.
+ *  ---
  *
- *  Il s'animera au finale du 24 : c'est de là qu'il repart. */
+ *  **Il était dessiné au canvas, il est maintenant peint.** Le tracé à la main
+ *  (`components/fx/silhouette.ts`) reste ce qui vole dans le ciel : à trente
+ *  pixels, de nuit et en mouvement, une forme suffit. Mais posé près du chalet on
+ *  a tout le temps de le regarder, et un trait de code ne tient pas cet examen —
+ *  le Père Noël y était une tache illisible. La planche 7 le remplace ici, et
+ *  seulement ici.
+ *
+ *  Les silhouettes peintes ne sont pas noires : bordeaux très sombre, avec un
+ *  liseré d'or sur le contour supérieur. C'est ce liseré qui fait la différence
+ *  entre un objet et un trou dans l'image — et il permet à la silhouette de se
+ *  lire aussi bien sur le ciel bordeaux que sur la neige pâle, ce qu'un aplat noir
+ *  ne fait pas.
+ *
+ *  **Les rennes sont dételés et côte à côte**, tous deux tournés vers le
+ *  traîneau : l'un debout, l'autre tête baissée dans la neige. Deux attitudes
+ *  différentes du même animal — c'est ce qui distingue un attelage au repos d'un
+ *  attelage figé. */
 
-/** Largeur du dessin dans son repère, museau du second renne compris. */
-const REPERE = { l: 146, h: 62 };
+/** Ce que porte la scène, de gauche à droite, avec sa hauteur relative à celle du
+ *  traîneau. Les rennes sont **plus petits que lui** : ils sont derrière. */
+const PIECES = [
+  { nom: 'traineau-gare', hauteur: 1, decalage: 0 },
+  { nom: 'renne-debout', hauteur: 0.88, decalage: 0.04 },
+  { nom: 'renne-repos', hauteur: 0.62, decalage: 0.1 },
+] as const;
+
+/** Recouvrement entre deux pièces, en fraction de la largeur de la précédente.
+ *  Un cinquième : assez pour qu'elles forment un groupe, pas assez pour qu'une
+ *  tête disparaisse derrière une croupe. */
+const RECOUVREMENT = 0.2;
 
 export default function TraineauGare({
   x,
   y,
   taille,
 }: {
-  /** Centre du traîneau, en pixels du conteneur du sentier. */
+  /** Bord gauche de la scène, en pixels du conteneur du sentier. */
   x: number;
-  /** Ordonnée du sol sur lequel il est posé. */
+  /** Ordonnée du sol sur lequel la scène est posée. */
   y: number;
-  /** Largeur d'affichage. */
+  /** Hauteur d'affichage du traîneau, en pixels. Le reste s'en déduit. */
   taille: number;
 }) {
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const hauteur = (taille * REPERE.h) / REPERE.l;
-
-  useEffect(() => {
-    const noeud = canvas.current;
-    if (!noeud) return;
-
-    // Densité de pixels plafonnée à 2, comme partout ailleurs : au-delà on paie
-    // quatre fois la surface pour une différence que personne ne voit.
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    noeud.width = Math.round(taille * dpr);
-    noeud.height = Math.round(hauteur * dpr);
-    const ctx = noeud.getContext('2d');
-    if (!ctx) return;
-
-    ctx.clearRect(0, 0, noeud.width, noeud.height);
-    ctx.save();
-    ctx.scale(dpr, dpr);
-    // Le repère de la silhouette a son origine au traîneau, le reste part vers
-    // les x positifs : on décale pour que l'ensemble tienne dans la boîte.
-    ctx.translate(taille * 0.22, hauteur * 0.74);
-    ctx.scale(taille / REPERE.l, taille / REPERE.l);
-
-    // La même encre que le traîneau volant — un peu moins dense, parce qu'il est
-    // posé au sol et non détaché sur le ciel.
-    ctx.fillStyle = 'rgba(6,8,16,0.88)';
-    ctx.strokeStyle = 'rgba(6,8,16,0.88)';
-    traineauGare(ctx);
-    ctx.restore();
-  }, [hauteur, taille]);
+  let curseur = 0;
+  const pieces = PIECES.map((p) => {
+    const h = taille * p.hauteur;
+    const l = h * rapport(DECOR, p.nom);
+    const gauche = curseur;
+    curseur += l * (1 - RECOUVREMENT);
+    return { ...p, h, l, gauche };
+  });
+  const largeur = curseur + pieces[pieces.length - 1].l * RECOUVREMENT;
 
   return (
     <div
       aria-hidden
       className="pointer-events-none absolute"
-      style={{ left: x - taille / 2, top: y - hauteur, width: taille, height: hauteur }}
+      style={{ left: x, top: y - taille, width: largeur, height: taille }}
     >
-      {/* Posé dans la neige comme tout le reste du sentier : même ombre, même
-          règle. Un traîneau sans ombre flotterait exactement comme un sapin sans
-          ombre flottait. */}
-      <Ombre largeur={taille * 0.72} couche="L2" />
-      <canvas ref={canvas} className="h-full w-full" />
+      {pieces.map((p) => {
+        const [iw, ih] = DECOR[p.nom] ?? [100, 100];
+        return (
+          <div
+            key={p.nom}
+            className="absolute"
+            style={{
+              left: p.gauche,
+              // Posées sur la même ligne de sol, à un rien près : trois pieds
+              // exactement alignés se lisent comme une étagère.
+              top: taille - p.h + p.decalage * taille,
+              width: p.l,
+              height: p.h,
+            }}
+          >
+            <Ombre largeur={p.l} couche="L2" />
+            <Image
+              src={`/images/decor/${p.nom}.webp`}
+              alt=""
+              width={iw}
+              height={ih}
+              unoptimized
+              className="h-full w-full object-contain"
+            />
+          </div>
+        );
+      })}
     </div>
   );
 }
