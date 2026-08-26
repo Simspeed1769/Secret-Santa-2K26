@@ -157,3 +157,54 @@ export function attelage(ctx: CanvasRenderingContext2D, phase: number): void {
   ctx.restore();
 }
 
+
+/** **Le traîneau garé**, près du chalet, dès le premier soir.
+ *
+ *  Le traîneau passait dans le ciel toutes les deux minutes et se ratait : on
+ *  levait les yeux une seconde trop tard, et il n'était jamais là quand on
+ *  regardait. Une présence qui ne se laisse voir que par chance n'est pas une
+ *  présence.
+ *
+ *  Celui-ci est **posé**, en permanence, et visible de loin. Il ne dit pas « il
+ *  vient de passer », il dit **où l'on va** — c'est le même rôle que le chalet,
+ *  et c'est pour cela qu'il est à côté. Il s'animera au 24 : c'est de là qu'il
+ *  repart.
+ *
+ *  Les rennes sont **dételés** et posés à côté, museau vers le traîneau : c'est
+ *  ce qui distingue un attelage à l'arrêt d'un attelage figé en plein vol. Les
+ *  guides pendent au lieu d'être tendus, pour la même raison — une corde tendue
+ *  sur un traîneau immobile est une contradiction que l'œil relève sans savoir
+ *  la nommer.
+ *
+ *  Le galop est à `phase` fixe : les pattes sont posées, pas suspendues. */
+export function traineauGare(ctx: CanvasRenderingContext2D): void {
+  // Les guides, détachés : ils tombent du brancard dans la neige.
+  ctx.lineWidth = 0.9;
+  ctx.beginPath();
+  ctx.moveTo(2, -1);
+  ctx.quadraticCurveTo(12, 5, 19, 7.2);
+  ctx.moveTo(2, 1.4);
+  ctx.quadraticCurveTo(11, 6.4, 16, 7.6);
+  ctx.stroke();
+
+  traineau(ctx);
+
+  // Les deux rennes, à l'arrêt et écartés du traîneau. `PATTES_POSEES` place les
+  // quatre pattes au sol : au galop, deux d'entre elles sont en l'air, et un
+  // animal en l'air au-dessus de la neige flotte.
+  const PATTES_POSEES = Math.PI / 2;
+
+  ctx.save();
+  ctx.translate(40, 1);
+  renne(ctx, PATTES_POSEES);
+  ctx.restore();
+
+  ctx.save();
+  ctx.translate(74, 2);
+  ctx.scale(0.94, 0.94);
+  // Le second est retourné : deux animaux qui regardent exactement dans la même
+  // direction se lisent comme un motif répété, jamais comme deux bêtes.
+  ctx.scale(-1, 1);
+  renne(ctx, PATTES_POSEES + 0.9);
+  ctx.restore();
+}

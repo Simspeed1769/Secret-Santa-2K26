@@ -114,7 +114,16 @@ export default function Sleigh() {
         const pos = atterrit ? pose(t, w, h) : point(t, w, h);
         // Un ralentissement perceptible, pas un arrêt : le traîneau salue la porte
         // du jour, il ne s'y installe pas. Pendant le finale, en revanche, il s'y pose.
-        const cible = !atterrit && ancreX !== null && Math.abs(pos.x - ancreX) < 90 ? 0.55 : 1;
+        // **Le survol de la porte du jour.** Le traineau ne se contente plus de
+        // ralentir : il descend et il grossit. Un ralentissement seul ne se voit
+        // pas — on ne compare pas une vitesse a celle d'il y a trois secondes —
+        // alors qu'une silhouette qui approche se voit immediatement. C'est la
+        // difference entre un passage qu'on rate et un passage qui vient vers soi.
+        const proximite =
+          !atterrit && ancreX !== null
+            ? Math.max(0, Math.min(1, 1 - Math.abs(pos.x - ancreX) / 170))
+            : 0;
+        const cible = proximite > 0.47 ? 0.55 : 1;
         facteur += (cible - facteur) * 0.06;
 
         t += (dt / (atterrit ? DUREE_POSE : DUREE)) * facteur;
@@ -130,9 +139,15 @@ export default function Sleigh() {
           if (atterrit && t > 1) t = 1;
           const suivant = atterrit ? pose(Math.min(t + 0.01, 1), w, h) : point(Math.min(t + 0.01, 1), w, h);
           const angle = Math.atan2(suivant.y - pos.y, suivant.x - pos.x) * 0.55;
-          const echelle = atterrit
-            ? (0.62 + 0.5 * t) * (w < 480 ? 0.78 : 1)
-            : (0.58 + 0.42 * Math.sin(Math.PI * t)) * (w < 480 ? 0.78 : 1);
+          // La descente est douce et symetrique : `proximite` au carre evite un
+          // coude a l'entree et a la sortie de la zone d'approche.
+          const approche = proximite * proximite;
+          pos.y += approche * h * 0.17;
+          const echelle =
+            (atterrit
+              ? (0.62 + 0.5 * t) * (w < 480 ? 0.78 : 1)
+              : (0.58 + 0.42 * Math.sin(Math.PI * t)) * (w < 480 ? 0.78 : 1)) *
+            (1 + approche * 0.5);
           const opacite = atterrit ? Math.min(1, t / 0.06) : Math.min(1, t / 0.06, (1 - t) / 0.08);
 
           // Traînée : quelques grains lâchés derrière le traîneau.
@@ -144,7 +159,10 @@ export default function Sleigh() {
             py[k] = pos.y - Math.sin(angle) * 34 * echelle + (Math.random() - 0.5) * 10;
             pvx[k] = -14 - Math.random() * 22;
             pvy[k] = (Math.random() - 0.35) * 16;
-            pdur[k] = 0.9 + Math.random() * 1.1;
+            // Trois secondes, contre deux auparavant. La trainee doit **survivre
+            // au traineau** : c'est elle qui dit qu'il vient de passer a celui qui
+            // a leve les yeux trop tard, et c'etait tout le probleme.
+            pdur[k] = 2.4 + Math.random() * 1.1;
             pvie[k] = pdur[k];
             ptaille[k] = 0.7 + Math.random() * 1.7;
           }

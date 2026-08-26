@@ -1,11 +1,13 @@
 'use client';
 
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { motion, useMotionValue } from 'motion/react';
 import { useMouvementReduit } from '@/lib/mouvement';
 import { onFrame } from '@/lib/raf';
 import { defilement } from '@/lib/defilement';
 import { AMPLITUDE, boite, COUCHES, deriveMax, type Couche } from '@/lib/couches';
+import { zoneDuJour, type Zone } from '@/lib/zones';
+import { haptic } from '@/lib/haptics';
 import { Ombre, Voile, masqueNeige } from '@/components/calendar/Pose';
 import type { DoorPosition } from '@/components/calendar/trail';
 import {
@@ -141,6 +143,13 @@ interface Scene {
   cle: string;
   /** Du plus proche du ruban au plus éloigné : la vedette d'abord. */
   membres: readonly Membre[];
+  /** Les zones où cette scène a le droit d'apparaître.
+   *
+   *  C'est ce qui fait que le trajet traverse des **lieux** au lieu de dérouler
+   *  un motif unique du 1er au 24 : un sapin n'a rien à faire sur les hauteurs,
+   *  un bonhomme de neige rien à faire dans les bois. Le répertoire ne change
+   *  pas, c'est le filtre qui change. */
+  zones: readonly Zone[];
   /** Rouge vif. Réservé aux abords de la porte du jour — voir `PORTEE_DU_VIF`. */
   vif?: boolean;
   /** Porte une lanterne : la scène compte alors dans la cadence d'allumage. */
@@ -167,6 +176,7 @@ interface Scene {
 const SCENES: readonly Scene[] = [
   {
     cle: 'bosquet',
+    zones: ['lisiere', 'clairiere'],
     membres: [
       { nom: 'sapin-grand', couche: 'L2' },
       { nom: 'sapin-petit', couche: 'L2' },
@@ -175,6 +185,7 @@ const SCENES: readonly Scene[] = [
   },
   {
     cle: 'rocaille',
+    zones: ['lisiere', 'montee', 'hauteurs'],
     membres: [
       { nom: 'rocher', couche: 'L2' },
       { nom: 'rochers-trois', couche: 'L1' },
@@ -183,6 +194,7 @@ const SCENES: readonly Scene[] = [
   },
   {
     cle: 'halte',
+    zones: ['montee', 'clairiere'],
     lanterne: true,
     membres: [
       { nom: 'lanterne', couche: 'L2' },
@@ -192,6 +204,7 @@ const SCENES: readonly Scene[] = [
   },
   {
     cle: 'harde',
+    zones: ['clairiere', 'lisiere'],
     membres: [
       { nom: 'renne', couche: 'L2' },
       { nom: 'renne-faon', couche: 'L2' },
@@ -200,6 +213,7 @@ const SCENES: readonly Scene[] = [
   },
   {
     cle: 'congeres',
+    zones: ['montee', 'hauteurs'],
     membres: [
       { nom: 'congere', couche: 'L3' },
       { nom: 'rocher', couche: 'L2' },
@@ -208,6 +222,7 @@ const SCENES: readonly Scene[] = [
   },
   {
     cle: 'bonhomme',
+    zones: ['clairiere'],
     membres: [
       { nom: 'bonhomme', couche: 'L2' },
       { nom: 'boule-neige', couche: 'L2' },
@@ -216,6 +231,7 @@ const SCENES: readonly Scene[] = [
   },
   {
     cle: 'potence',
+    zones: ['montee', 'hauteurs'],
     lanterne: true,
     membres: [
       { nom: 'lanterne-potence', couche: 'L2' },
@@ -225,6 +241,7 @@ const SCENES: readonly Scene[] = [
   },
   {
     cle: 'terrier',
+    zones: ['lisiere', 'clairiere'],
     membres: [
       { nom: 'lapin', couche: 'L2' },
       { nom: 'lapin-blotti', couche: 'L2' },
@@ -233,6 +250,7 @@ const SCENES: readonly Scene[] = [
   },
   {
     cle: 'futaie',
+    zones: ['lisiere'],
     membres: [
       { nom: 'sapin-moyen', couche: 'L2' },
       { nom: 'sapins-trois', couche: 'L1' },
@@ -241,6 +259,7 @@ const SCENES: readonly Scene[] = [
   },
   {
     cle: 'clos',
+    zones: ['lisiere', 'montee'],
     membres: [
       { nom: 'barriere', couche: 'L2' },
       { nom: 'congere', couche: 'L2' },
@@ -249,6 +268,7 @@ const SCENES: readonly Scene[] = [
   },
   {
     cle: 'balise',
+    zones: ['montee'],
     membres: [
       { nom: 'panneau', couche: 'L2' },
       { nom: 'congere', couche: 'L2' },
@@ -256,6 +276,7 @@ const SCENES: readonly Scene[] = [
   },
   {
     cle: 'guet',
+    zones: ['hauteurs', 'montee'],
     membres: [
       { nom: 'sapin-grand', couche: 'L3' },
       { nom: 'rochers-trois', couche: 'L1' },
@@ -263,6 +284,7 @@ const SCENES: readonly Scene[] = [
   },
   {
     cle: 'carillon',
+    zones: ['clairiere'],
     membres: [
       { nom: 'cloches', couche: 'L2' },
       { nom: 'poteau', couche: 'L2' },
@@ -272,6 +294,7 @@ const SCENES: readonly Scene[] = [
   /* ---- Les scènes vives. Rouge franc, donc rares et proches du jour. ---- */
   {
     cle: 'presents',
+    zones: ['clairiere', 'lisiere'],
     vif: true,
     membres: [
       { nom: 'cadeaux-pile', couche: 'L2' },
@@ -281,6 +304,7 @@ const SCENES: readonly Scene[] = [
   },
   {
     cle: 'parure',
+    zones: ['clairiere', 'lisiere'],
     vif: true,
     membres: [
       { nom: 'couronne', couche: 'L2' },
@@ -331,6 +355,10 @@ export interface Place {
   miroir: boolean;
   /** Rang de la lanterne, de 0 à 5. Sert à l'allumage par palier. */
   rangLanterne?: number;
+  /** Facteur de vent de la zone : il double sur les hauteurs, où plus rien ne
+   *  protège. Un sapin qui s'agite là-haut comme au fond des bois nierait la
+   *  seule chose que cette zone raconte. */
+  facteurVent: number;
 }
 
 function rng(seed: number): () => number {
@@ -364,6 +392,7 @@ const EXCLUSION_PORTE = 60;
  *  comme les autres. */
 const OUVERTURE: Scene = {
   cle: 'portillon',
+  zones: ['lisiere'],
   membres: [
     { nom: 'portillon', couche: 'L2' },
     { nom: 'congere', couche: 'L2' },
@@ -372,6 +401,7 @@ const OUVERTURE: Scene = {
 
 const JALON: Scene = {
   cle: 'jalon',
+  zones: ['montee'],
   membres: [
     { nom: 'panneau-fleche', couche: 'L2' },
     { nom: 'rocher', couche: 'L2' },
@@ -446,9 +476,14 @@ export function placer(
     const b = positions[i + 1];
     const ancre = a.y + (b.y - a.y) * (0.36 + random() * 0.3);
 
+    // La zone traversée décide de la densité autant que du répertoire : la
+    // lisière est un sous-bois, les hauteurs sont presque nues, et c'est cet
+    // écart-là qui fait qu'on sent qu'on a monté.
+    const zone = zoneDuJour(i + 1);
+
     // Les groupes se tiennent à distance. Sans cette règle, une scène par
     // intervalle redonne exactement le chapelet régulier qu'on vient de défaire.
-    if (i !== 0 && i !== jalonAt && dernierY - ancre < ECART_GROUPES) continue;
+    if (i !== 0 && i !== jalonAt && dernierY - ancre < zone.ecart) continue;
 
     let scene: Scene;
     if (i === 0) scene = OUVERTURE;
@@ -464,10 +499,19 @@ export function placer(
       // jamais tirées. Le bosquet, donc les grands sapins, en faisait partie.
       const eligibles = SCENES.filter(
         (c) =>
+          c.zones.includes(zone.cle) &&
           c.cle !== derniereCle &&
           (!c.vif || prochePorteDuJour) &&
           (veutLanterne ? !!c.lanterne : !c.lanterne),
       );
+      // Une zone peut n'avoir aucune scène à lanterne — les hauteurs n'en ont
+      // qu'une. On retombe alors sur son répertoire ordinaire plutôt que de
+      // laisser un trou : la cadence des lanternes est un rythme, pas un contrat.
+      if (eligibles.length === 0 && veutLanterne) {
+        eligibles.push(
+          ...SCENES.filter((c) => c.zones.includes(zone.cle) && c.cle !== derniereCle),
+        );
+      }
       if (eligibles.length === 0) continue;
       scene = eligibles[curseurScene % eligibles.length];
       curseurScene += 1;
@@ -543,6 +587,7 @@ export function placer(
           hauteur: h,
           phase: random() * Math.PI * 2,
           centreY: haut + h / 2,
+          facteurVent: zone.vent,
           // La flèche du panneau pointe vers la droite dans le dessin : on la
           // retourne quand le chalet est de l'autre côté. Elle indique la
           // destination, ce n'est pas une décoration symétrique.
@@ -614,10 +659,33 @@ function Corps(props: VieProps & { vie: Vie }) {
  *  dériver au défilement, et il délègue. Le flottement d'ensemble qu'avait
  *  l'ancien décor a disparu — un rocher qui flotte n'est pas un rocher, et c'est
  *  précisément la faute que la nouvelle règle interdit. */
+/** Ce qui ne réagit pas au doigt. Un rocher ne bouge pas quand on le touche, et
+ *  c'est **ce qui rend les autres réactions crédibles** : si tout répondait, on
+ *  aurait une planche de boutons ; comme la pierre ne répond pas, le fait que le
+ *  sapin réponde devient une information sur le sapin. */
+const INERTES: ReadonlySet<Vie> = new Set<Vie>(['fixe']);
+
+/** Cible tactile minimale, en pixels. Beaucoup de motifs sont plus petits que
+ *  cela — une boule fait trente-cinq pixels — et la cible déborde donc du dessin.
+ *  Sans danger : le placement tient déjà tout motif à soixante pixels de toute
+ *  porte, la seule chose qu'il ne faut jamais recouvrir. */
+const CIBLE = 44;
+
 function Motif({ place, reduit }: { place: Place; reduit: boolean }) {
   const y = useMotionValue(0);
   const reglages = COUCHES[place.couche];
   const derive = deriveMax(place.couche);
+  const [geste, setGeste] = useState(0);
+  const inerte = INERTES.has(place.vie);
+
+  const toucher = () => {
+    if (inerte) return;
+    setGeste((n) => n + 1);
+    // Vibration très courte, et aucun son : ces gestes ne comptent pas, ne se
+    // stockent pas, ne rapportent rien. Ils ne doivent donc pas sonner comme une
+    // validation. La seule exception est la cloche, qui sonne d'elle-même.
+    haptic('tap');
+  };
 
   useEffect(() => {
     if (reduit) return;
@@ -665,9 +733,30 @@ function Motif({ place, reduit }: { place: Place; reduit: boolean }) {
           miroir={place.miroir}
           reduit={reduit}
           rangLanterne={place.rangLanterne}
+          facteurVent={place.facteurVent}
+          geste={geste}
         />
         <Voile nom={place.nom} dossier="decor" couche={place.couche} miroir={place.miroir} />
       </span>
+
+      {/* La cible. Hors de l'arbre d'accessibilité et hors du parcours au clavier :
+          ces gestes n'ouvrent rien, ne valident rien et ne se racontent pas. Les
+          annoncer à un lecteur d'écran ajouterait quarante annonces vides, et les
+          rendre focalisables ajouterait quarante tabulations entre deux portes. */}
+      {!inerte && (
+        <button
+          type="button"
+          aria-hidden
+          tabIndex={-1}
+          onClick={toucher}
+          className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 cursor-default bg-transparent"
+          style={{
+            width: Math.max(CIBLE, place.largeur),
+            height: Math.max(CIBLE, place.hauteur),
+            pointerEvents: 'auto',
+          }}
+        />
+      )}
     </motion.div>
   );
 }

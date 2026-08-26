@@ -9,6 +9,8 @@ import Ruban from '@/components/calendar/Ruban';
 import Motifs from '@/components/calendar/Motifs';
 import Chalet from '@/components/calendar/Chalet';
 import Horizon from '@/components/calendar/Horizon';
+import Sol from '@/components/calendar/Sol';
+import TraineauGare from '@/components/calendar/TraineauGare';
 import LogoBonnet from '@/components/accueil/LogoBonnet';
 import ChoixDuJour from '@/components/admin/ChoixDuJour';
 import { computeTrail, litPath } from '@/components/calendar/trail';
@@ -60,6 +62,7 @@ export default function Calendar() {
 
   const [state, setState] = useState<CalendarState | null>(null);
   const [largeur, setLargeur] = useState(0);
+  const [largeurEcran, setLargeurEcran] = useState(0);
   const [jourOuvert, setJourOuvert] = useState<number | null>(null);
   const [origine, setOrigine] = useState<DOMRect | null>(null);
   const [revisite, setRevisite] = useState(false);
@@ -199,7 +202,13 @@ export default function Calendar() {
   /* ---------------------------------------------------------- géométrie ---- */
 
   useEffect(() => {
-    const mesurer = () => setLargeur(conteneur.current?.clientWidth ?? 0);
+    const mesurer = () => {
+      setLargeur(conteneur.current?.clientWidth ?? 0);
+      // Le sol et l'horizon débordent la colonne et couvrent toute la fenêtre.
+      // On mesure plutôt que d'écrire `100vw` : cette unité inclut la barre de
+      // défilement, et l'écart se voit comme un liseré du fond au bord droit.
+      setLargeurEcran(document.documentElement.clientWidth);
+    };
     mesurer();
     window.addEventListener('resize', mesurer, { passive: true });
     return () => window.removeEventListener('resize', mesurer);
@@ -481,7 +490,22 @@ export default function Calendar() {
           {/* L'arrière-plan d'abord — montagnes, lignes d'arbres, nuages — puis le
               ruban, puis les motifs. Tout cela vit sous la guirlande et sous les
               portes : c'est du décor, il ne doit jamais passer devant une cible. */}
-          {trail && <Horizon largeur={largeur} yHorizon={trail.yHorizon} />}
+          {/* Le sol d'abord : il est la surface, tout le reste est posé dessus.
+              Lui et l'horizon debordent la colonne et couvrent toute la fenetre —
+              seuls le ruban, les portes et les motifs restent dans la colonne. */}
+          {trail && (
+            <Sol
+              positions={trail.positions}
+              yHorizon={trail.yHorizon}
+              hauteur={trail.height}
+              largeurEcran={largeurEcran}
+              largeurColonne={largeur}
+              path={trail.pathRuban}
+            />
+          )}
+          {trail && (
+            <Horizon largeur={largeur} largeurEcran={largeurEcran} yHorizon={trail.yHorizon} />
+          )}
           {trail && <Ruban path={trail.pathRuban} largeur={largeur} hauteur={trail.height} />}
           {trail && (
             <Motifs
@@ -500,6 +524,16 @@ export default function Calendar() {
               x={trail.xChalet}
               y={trail.yChalet}
               taille={trail.tailleChalet}
+            />
+          )}
+
+          {/* Le traineau, gare dans la neige a cote du chalet. Il est la des le
+              premier soir : celui qui passe dans le ciel se rate, celui-ci non. */}
+          {trail && (
+            <TraineauGare
+              x={Math.max(72, trail.xChalet - trail.tailleChalet * 0.62)}
+              y={trail.yHorizon + 34}
+              taille={Math.min(132, trail.tailleChalet * 0.6)}
             />
           )}
 

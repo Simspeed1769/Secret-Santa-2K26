@@ -124,6 +124,21 @@
     border-bottom-color: rgba(240, 160, 60, 0.16);
   }
 
+  /* Le scintillement de la neige au sol. Opacité seule, et confiée au
+     compositeur : cent points sur la boucle partagée coûteraient cent sinus par
+     image pour un effet qu'une animation CSS produit sans réveiller le fil
+     principal. Chaque point porte son propre retard — désynchronisés, ils
+     scintillent ; à l'unisson, ils clignotent. */
+  @keyframes scintille {
+    0%,
+    100% {
+      opacity: var(--repos, 0.14);
+    }
+    50% {
+      opacity: 0.42;
+    }
+  }
+
   /* Grain de papier : une seule couche, fixe, posée sur toute la scène.
      Statique — jamais animée, jamais dupliquée. */
   .grain::after {

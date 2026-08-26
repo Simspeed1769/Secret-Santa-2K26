@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, useAnimationControls, useMotionValue } from 'motion/react';
 import { onFrame } from '@/lib/raf';
 import { impulsion, ondeActive, vent } from '@/lib/vent';
@@ -53,6 +53,26 @@ export interface VieProps {
   reduit: boolean;
   /** Rang de la lanterne, pour l'allumage par palier. */
   rangLanterne?: number;
+  /** Facteur de vent de la zone traversée. Un sur le plan de référence, deux sur
+   *  les hauteurs, où plus rien ne protège. */
+  facteurVent?: number;
+  /** Compteur de gestes : il s'incrémente à chaque fois qu'on touche l'objet.
+   *
+   *  **Aucun motif ne réagissait, et c'est ce qui donnait l'impression d'un fond
+   *  mort.** Chaque objet du sentier est maintenant tapable — sans jamais rien
+   *  ouvrir, sans rien compter, sans rien rapporter : juste une réponse physique
+   *  de trois à six dixièmes de seconde. Un décor auquel on peut toucher cesse
+   *  d'être une image.
+   *
+   *  Le geste **rejoue l'animation que l'objet possède déjà** plutôt que d'en
+   *  inventer une : le sapin se déleste comme il le fait tout seul, le lapin
+   *  tressaille de la même oreille. C'est ce qui fait qu'on ne distingue pas un
+   *  geste provoqué d'un geste spontané, et donc que le décor paraît vivant même
+   *  quand on ne le touche pas.
+   *
+   *  Le rocher, lui, ne reçoit rien. Un rocher ne réagit pas, et c'est ce qui
+   *  rend les autres réactions crédibles. */
+  geste?: number;
 }
 
 /* ------------------------------------------------------------------ commun --- */
@@ -150,7 +170,7 @@ export function Cadeau({ nom, taille, miroir, reduit }: VieProps) {
  *  Les grands sont plus lents que les petits — période de six à neuf secondes
  *  selon la taille. C'est la seule chose qui fasse croire à leur masse : un
  *  bosquet où tout oscille à la même cadence est une frise. */
-export function Sapin({ taille, phase, reduit, nom, miroir }: VieProps) {
+export function Sapin({ taille, phase, reduit, nom, miroir, facteurVent = 1 }: VieProps) {
   const angle = useMotionValue(0);
 
   useEffect(() => {
@@ -170,9 +190,12 @@ export function Sapin({ taille, phase, reduit, nom, miroir }: VieProps) {
       const propre = Math.sin((t * 2 * Math.PI) / periode + phase);
       // Le vent pèse autant que l'oscillation propre : sans lui, l'arbre se
       // balance tout seul dans un air immobile.
-      angle.set(Math.max(-1.5, Math.min(1.5, propre * 0.85 + vent.force * 0.9)));
+      const borne = 1.5 * facteurVent;
+      angle.set(
+        Math.max(-borne, Math.min(borne, propre * 0.85 + vent.force * 0.9 * facteurVent)),
+      );
     });
-  }, [angle, phase, reduit, taille]);
+  }, [angle, facteurVent, phase, reduit, taille]);
 
   return (
     <motion.div
@@ -240,6 +263,14 @@ export function SapinQuiSeDeleste(props: VieProps) {
     return inscrire('neige-de-branche', 90000, 180000, () => setTombe((n) => n + 1));
   }, [props.reduit]);
 
+  // Le toucher provoque exactement le même délestage. Le tour de rôle ne s'y
+  // applique pas : il existe pour que le geste spontané reste rare, pas pour
+  // faire attendre quelqu'un qui vient de poser le doigt dessus.
+  useEffect(() => {
+    if (!props.geste) return;
+    setTombe((n) => n + 1);
+  }, [props.geste]);
+
   return (
     <div className="relative h-full w-full">
       <Sapin {...props} />
@@ -292,7 +323,7 @@ export function Boule({ nom, taille, phase, miroir, reduit }: VieProps) {
  *  cherchera : c'est aussi, exactement, ce qui fait croire à un monde plutôt qu'à
  *  une liste d'animations. Un objet qui répond à un événement qu'il n'a pas
  *  provoqué a l'air d'exister indépendamment de nous. */
-export function Cloches({ nom, taille, phase, miroir, reduit }: VieProps) {
+export function Cloches({ nom, taille, phase, miroir, reduit, geste }: VieProps) {
   const angle = useMotionValue(0);
   const excitation = useRef(0);
   const { play } = useAudio();
@@ -319,6 +350,14 @@ export function Cloches({ nom, taille, phase, miroir, reduit }: VieProps) {
       if (!reduit) play('carillon');
     });
   }, [play, reduit]);
+
+  // Au doigt, elles sonnent aussi. C'est le seul objet du décor qui fasse du
+  // bruit quand on le touche, et c'est mérité : une cloche qu'on touche sonne.
+  useEffect(() => {
+    if (!geste) return;
+    excitation.current = 1;
+    if (!reduit) play('carillon');
+  }, [geste, play, reduit]);
 
   return (
     <motion.div
@@ -363,9 +402,10 @@ export function Couronne({ nom, taille, phase, miroir, reduit }: VieProps) {
  *
  *  La buée, elle, se voit : un nuage bref au museau, toutes les quinze à
  *  vingt-cinq secondes, et jamais sur deux animaux en même temps. */
-export function Renne({ nom, taille, phase, miroir, reduit }: VieProps) {
+export function Renne({ nom, taille, phase, miroir, reduit, geste }: VieProps) {
   const echelle = useMotionValue(1);
   const [souffle, setSouffle] = useState(0);
+  const tete = useAnimationControls();
 
   useEffect(() => {
     if (reduit) return;
@@ -381,6 +421,18 @@ export function Renne({ nom, taille, phase, miroir, reduit }: VieProps) {
     return inscrire('buee', 15000, 25000, () => setSouffle((n) => n + 1));
   }, [reduit]);
 
+  // Il relève la tête et souffle. La rotation part du sol : un animal qui pivote
+  // sur son milieu glisse, exactement comme un sapin.
+  useEffect(() => {
+    if (!geste) return;
+    setSouffle((v) => v + 1);
+    if (reduit) return;
+    void tete.start({
+      rotate: [0, miroir ? 2.4 : -2.4, 0],
+      transition: { duration: 0.55, times: [0, 0.3, 1], ease: EASE.standard },
+    });
+  }, [geste, miroir, reduit, tete]);
+
   // Le museau est à gauche du dessin ; il passe à droite si l'animal est retourné.
   const museau = miroir ? 72 : 28;
 
@@ -388,6 +440,7 @@ export function Renne({ nom, taille, phase, miroir, reduit }: VieProps) {
     <motion.div
       className="relative h-full w-full"
       style={{ transformOrigin: '50% 100%', scaleY: reduit ? 1 : echelle }}
+      animate={tete}
     >
       <Dessin nom={nom} taille={taille} miroir={miroir} />
       {souffle > 0 && (
@@ -429,20 +482,32 @@ const ECHARPES: Record<string, { x: number; y: number; w: number; h: number; px:
   'bonhomme-bonnet': { x: 46, y: 50, w: 26, h: 36, px: 52, py: 51 },
 };
 
-export function Bonhomme({ nom, taille, phase, miroir, reduit }: VieProps) {
+export function Bonhomme({ nom, taille, phase, miroir, reduit, geste }: VieProps) {
   const angle = useMotionValue(0);
   const pan = ECHARPES[nom];
+  // Le coup de vent du toucher. Il vit dans la **même** boucle que l'oscillation
+  // propre et s'y ajoute, plutôt que dans une animation concurrente : deux
+  // sources qui écrivent la même rotation se battent, et l'on voit l'écharpe
+  // sauter d'une valeur à l'autre.
+  const coup = useRef(0);
 
   useEffect(() => {
     if (reduit || !pan) return;
     let t = 0;
     return onFrame((dt) => {
       t += dt / 1000;
+      coup.current = Math.max(0, coup.current - dt / 620);
       // L'écharpe est légère : elle suit le vent plus qu'elle n'oscille d'elle-même.
       const propre = Math.sin((t * 2 * Math.PI) / 2.8 + phase);
-      angle.set(Math.max(-6, Math.min(6, propre * 1.6 + vent.force * 4.2)));
+      const envol = Math.sin(coup.current * Math.PI) * 26;
+      angle.set(Math.max(-34, Math.min(34, propre * 1.6 + vent.force * 4.2 + envol)));
     });
   }, [angle, pan, phase, reduit]);
+
+  useEffect(() => {
+    if (!geste) return;
+    coup.current = 1;
+  }, [geste]);
 
   return (
     <div className="relative h-full w-full">
@@ -474,19 +539,28 @@ export function Bonhomme({ nom, taille, phase, miroir, reduit }: VieProps) {
  *  Son geste est bref : un petit saut, une rotation de tête, toutes les huit à
  *  vingt secondes. Rien entre deux — un oiseau qui s'agite en permanence n'est pas
  *  un oiseau, c'est un curseur qui clignote. */
-export function Oiseau({ nom, taille, miroir, reduit }: VieProps) {
+export function Oiseau({ nom, taille, miroir, reduit, geste }: VieProps) {
   const corps = useAnimationControls();
 
-  useEffect(() => {
-    if (reduit) return;
-    return inscrire('oiseau', 8000, 20000, () => {
+  const sauter = useCallback(
+    () =>
       void corps.start({
         y: [0, -9, 0, -3, 0],
         rotate: [0, miroir ? 8 : -8, 0, miroir ? -5 : 5, 0],
         transition: { duration: 0.9, times: [0, 0.22, 0.44, 0.68, 1], ease: EASE.standard },
-      });
-    });
-  }, [corps, miroir, reduit]);
+      }),
+    [corps, miroir],
+  );
+
+  useEffect(() => {
+    if (reduit) return;
+    return inscrire('oiseau', 8000, 20000, sauter);
+  }, [reduit, sauter]);
+
+  useEffect(() => {
+    if (!geste || reduit) return;
+    sauter();
+  }, [geste, reduit, sauter]);
 
   return (
     <motion.div className="h-full w-full" style={{ transformOrigin: '50% 100%' }} animate={corps}>
@@ -505,19 +579,28 @@ const OREILLES: Record<string, { x: number; y: number; w: number; h: number; px:
   'lapin-blotti': { x: 18, y: 0, w: 44, h: 34, px: 58, py: 34 },
 };
 
-export function Lapin({ nom, taille, miroir, reduit }: VieProps) {
+export function Lapin({ nom, taille, miroir, reduit, geste }: VieProps) {
   const oreille = useAnimationControls();
   const decoupe = OREILLES[nom];
 
-  useEffect(() => {
-    if (reduit || !decoupe) return;
-    return inscrire('oreille', 6000, 16000, () => {
+  const tressaillir = useCallback(
+    () =>
       void oreille.start({
         rotate: [0, -9, 4, 0],
         transition: { duration: 0.12, times: [0, 0.35, 0.7, 1], ease: 'linear' },
-      });
-    });
-  }, [decoupe, oreille, reduit]);
+      }),
+    [oreille],
+  );
+
+  useEffect(() => {
+    if (reduit || !decoupe) return;
+    return inscrire('oreille', 6000, 16000, tressaillir);
+  }, [decoupe, reduit, tressaillir]);
+
+  useEffect(() => {
+    if (!geste || reduit || !decoupe) return;
+    tressaillir();
+  }, [decoupe, geste, reduit, tressaillir]);
 
   return (
     <div className="relative h-full w-full">

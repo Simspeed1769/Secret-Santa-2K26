@@ -280,22 +280,33 @@ function NuageQuiPasse({
 
 export default function Horizon({
   largeur,
+  largeurEcran,
   yHorizon,
 }: {
   largeur: number;
+  /** Largeur de la fenêtre. L'horizon déborde la colonne : rogné à 480 pixels, il
+   *  se lisait comme un rectangle bleu à arêtes franches posé sur du rouge. Un
+   *  horizon a des bords quand on l'a coupé, jamais autrement. */
+  largeurEcran: number;
   /** La ligne d'horizon, en pixels — voir `trail.ts`. */
   yHorizon: number;
 }) {
   const reduit = useMouvementReduit();
   const ciel = useMemo(() => [...NUAGES, ...BRUMES], []);
+  // On raisonne sur la fenêtre, pas sur la colonne : les bandes et les nuages
+  // sont du ciel, et le ciel ne s'arrête pas au bord d'une colonne de contenu.
+  const large = largeurEcran > 0 ? largeurEcran : largeur;
 
   return (
-    <div className="pointer-events-none absolute inset-0 overflow-hidden">
+    <div
+      className="pointer-events-none absolute left-1/2 top-0 h-full overflow-hidden"
+      style={{ width: large, marginLeft: -large / 2 }}
+    >
       {BANDES.map((bande) => (
         <BandeHorizon
           key={bande.nom + bande.recul}
           bande={bande}
-          colonne={largeur}
+          colonne={large}
           yHorizon={yHorizon}
           reduit={reduit}
         />
@@ -305,7 +316,7 @@ export default function Horizon({
         <NuageQuiPasse
           key={`${nuage.nom}-${i}`}
           nuage={nuage}
-          colonne={largeur}
+          colonne={large}
           yHorizon={yHorizon}
           reduit={reduit}
         />
