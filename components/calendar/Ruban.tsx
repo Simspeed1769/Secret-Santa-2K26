@@ -65,19 +65,26 @@ export default function Ruban({
         {/* Le ruban tiédit en descendant, comme tout le reste de la scène : neige
             froide en haut, neige éclairée par le foyer en bas. */}
         <linearGradient id="rubanNeige" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#F7F4EF" stopOpacity="0.90" />
-          <stop offset="55%" stopColor="#F3EBE0" stopOpacity="0.86" />
-          <stop offset="100%" stopColor="#F0DCC0" stopOpacity="0.82" />
+          <stop offset="0%" stopColor="#FBFAF7" stopOpacity="1" />
+          <stop offset="55%" stopColor="#F8F3EC" stopOpacity="1" />
+          <stop offset="100%" stopColor="#F7EDDC" stopOpacity="1" />
         </linearGradient>
       </defs>
 
-      {/* L'ombre : elle décolle le ruban du fond sans qu'on la remarque. */}
+      {/* L'ombre, **bleue et plus large que le ruban**.
+          Elle était bordeaux très sombre, et sur un sol bordeaux elle décollait le
+          ruban sans qu'on la remarque. Le sol passé en neige, tout s'est inversé :
+          un ruban crème sur de la neige crème n'avait plus aucun contraste, et le
+          chemin — la colonne vertébrale de tout l'écran — s'effaçait sur les
+          écrans du bas. Le bleu du givre lui rend un bord des deux côtés, et
+          l'excédent de huit pixels le fait lire comme un chemin **creusé** dans la
+          neige plutôt que posé dessus. */}
       <path
         d={path}
         fill="none"
-        stroke="#2A0910"
+        stroke="#5A7498"
         strokeOpacity={0.34}
-        strokeWidth={40}
+        strokeWidth={48}
         strokeLinecap="round"
         strokeLinejoin="round"
         transform="translate(0, 5)"

@@ -1,9 +1,14 @@
-# Les six planches
+# Les douze planches
 
 Un prompt par planche, prêt à coller. Chacun se colle **en deux morceaux** :
 
-1. le bloc commun de [`STYLE.md`](STYLE.md), tel quel ;
+1. **un** des trois blocs communs de [`STYLE.md`](STYLE.md), tel quel — objets,
+   bandes de paysage, ou silhouettes ;
 2. le bloc de la planche, à la suite.
+
+Les planches 1 à 6 sont des objets détourés et prennent toutes le premier bloc.
+Les planches 7 à 12 n'en sont pas, et le tableau au début de leur section dit
+lequel prendre.
 
 Le bloc commun n'est pas recopié six fois ici, et c'est délibéré : six copies
 d'une même consigne finissent toujours par diverger, et c'est précisément la
@@ -375,3 +380,251 @@ un sentier moitié peint, moitié rendu, et aucun moyen de revenir en arrière.
 La bascule se fait **en une fois**, quand les planches 1 à 4 sont découpées :
 `components/calendar/Motifs.tsx` change de dossier et de liste, on regarde, et
 `public/images/motifs/` disparaît d'un bloc.
+---
+
+# Les six planches suivantes
+
+Elles répondent à un constat simple : **le décor tracé en code ne tient pas.**
+Le lac gelé — une ellipse plus claire et quelques traits — se lit comme une
+rayure. Le traîneau garé, dessiné au canvas, est une tache illisible dès qu'on le
+regarde. Et les fonds de zone n'existent pas du tout : l'horizon est encore fait
+de sprites d'objets répétés, alors qu'un décor de fond n'est pas une collection
+d'objets, c'est une bande continue.
+
+Ces six-là ne se collent **pas** sous le même bloc commun que les six premières.
+
+| Planche | Bloc à coller devant |
+|---|---|
+| 7 — le traîneau | troisième bloc, « les silhouettes » |
+| 8 — le lac gelé | premier bloc, « les objets », avec la dérogation notée plus bas |
+| 9 à 12 — les fonds de zone | deuxième bloc, « les bandes de paysage » |
+
+## Ordre recommandé
+
+**La planche 9 d'abord.** C'est la plus dense des quatre bandes, donc celle qui
+révélera le plus vite si le modèle refuse de renoncer au détail — le point sur
+lequel tout ce lot peut échouer. Si elle passe, les trois autres passent. Puis 7,
+qui est la plus visible, puis 8, puis 10, 11, 12.
+
+---
+
+## Planche 7 — Le traîneau
+
+Cinq silhouettes, grille 3 × 2 (la sixième case reste vide).
+Taille finale après découpe : 190 px de large pour l'attelage en vol, 150 px pour
+le traîneau garé, 110 px pour les rennes, 90 px pour le Père Noël assis.
+
+```
+MISE EN PLANCHE
+Une seule image contenant 5 silhouettes, disposées en grille de 3 colonnes sur
+2 rangées — la dernière case, en bas à droite, reste vide et entièrement magenta.
+Chaque silhouette est centrée dans sa case, entière, sans toucher la case voisine
+ni le bord de l'image. Aucune ne se chevauche. Aucune bordure, aucun cadre,
+aucune numérotation.
+
+LES SILHOUETTES, dans l'ordre de lecture
+
+1. UN TRAINEAU DE PERE NOEL VIDE, A L'ARRET, vu de profil, tourné vers la droite.
+   Coque haute et incurvée à l'arrière, plancher qui file vers l'avant, patin
+   d'une seule courbe se terminant par une volute enroulée. Une grosse hotte
+   ronde calée contre le dossier. Personne dedans. Posé au sol, à plat.
+   Liseré or sur le dessus du dossier, de la hotte et de la volute du patin.
+
+2. LE PERE NOEL ASSIS, DE PROFIL, tourné vers la droite, silhouette seule sans
+   traîneau. Dos rond, épaules basses, bonnet à longue pointe retombante finie
+   par un pompon rond. AUCUN VISAGE : la tête est une forme pleine, sans oeil,
+   sans nez, sans barbe dessinée — la barbe est une masse arrondie sous le
+   menton, du même bordeaux que le reste. Il est légèrement penché en avant.
+   Liseré or sur le dessus de l'épaule, du bonnet et du pompon.
+
+3. UN RENNE DEBOUT, IMMOBILE, de profil, tourné vers la droite. Les QUATRE PATTES
+   POSEES AU SOL, bien écartées, aucune patte levée ni pliée. Tête horizontale,
+   museau vers l'avant. Bois ramifiés simples, cinq à six pointes par bois, sans
+   entrelacs. Corps trapu, croupe ronde, queue courte.
+   Liseré or sur le dessus du dos, de la croupe, de la nuque et des bois.
+
+4. UN RENNE DETELE AU REPOS, de profil, tourné vers la droite, tête BAISSEE vers
+   le sol comme s'il fouillait la neige. Quatre pattes posées. Même corps, mêmes
+   bois que le précédent — c'est le même animal dans une autre attitude, et cela
+   doit se voir.
+   Liseré or sur le dessus de l'encolure tendue vers le bas et sur les bois.
+
+5. UN ATTELAGE EN VOL, de profil, tourné vers la droite : le traîneau chargé, un
+   conducteur assis DE DOS dedans, et DEUX RENNES au galop devant, reliés au
+   traîneau par deux guides tendues. Les rennes sont au grand galop, pattes
+   avant tendues vers l'avant, pattes arrière tendues vers l'arrière, corps
+   allongé — une silhouette de vol, pas de course. L'ensemble est légèrement
+   incliné, l'avant plus haut que l'arrière.
+   Liseré or sur le dessus des deux rennes, du dossier et des épaules du
+   conducteur.
+
+RAPPEL IMPERATIF
+Corps en bordeaux très sombre #3A1012, jamais en noir. Liseré or #D4AF6A sur le
+contour SUPERIEUR uniquement. Aucun visage nulle part.
+```
+
+---
+
+## Planche 8 — Le lac gelé
+
+Un seul objet, centré. Taille finale après découpe : 900 px de large.
+
+Le premier bloc s'applique, avec **une dérogation** : ce n'est pas un objet posé
+au sol mais une surface *dans* le sol, donc pas de congère à sa base, et la vue
+n'est pas frontale mais très plongeante.
+
+```
+MISE EN PLANCHE
+Une seule image, un seul sujet, centré, sur un aplat magenta pur #FF00FF
+parfaitement uni. Marge d'au moins 15 % tout autour.
+
+LE SUJET
+Une étendue de glace gelée, vue en PLONGEE MARQUEE, de sorte qu'elle apparaisse
+comme un OVALE TRES APLATI et largement étalé — environ quatre fois plus large
+que haut. C'est une surface au sol vue de loin, pas un miroir vu de face.
+
+Le bord de l'ovale est irrégulier et doux, jamais un ovale géométrique : la glace
+avance et recule en courbes molles, et un liseré de neige poudreuse un peu plus
+claire en ourle tout le pourtour, plus épais par endroits.
+
+La surface est un bleu pâle et froid, très proche du givre #8FA8C4 éclairci,
+légèrement plus CLAIRE au centre et plus sombre vers les bords. Elle est mate et
+laiteuse, pas un miroir : on devine la profondeur sous la glace plutôt qu'un
+reflet net.
+
+Des CRAQUELURES fines la parcourent : des traits blancs très fins, presque
+transparents, partant de deux ou trois points et se ramifiant en pattes d'oie.
+Elles sont discrètes — on doit les chercher pour les voir.
+
+Un REFLET DE LUNE : une tache allongée blanc bleuté très douce, aux bords
+entièrement fondus, posée dans le tiers supérieur de l'ovale, légèrement décalée
+à droite du centre. Aucun contour, aucun disque net — c'est une clarté, pas une
+lune.
+
+RAPPEL IMPERATIF
+Pas de congère ni de sol autour : la glace est seule sur le magenta.
+Pas de reflet d'arbre, pas de reflet de ciel, pas de patineur, pas de trou, pas
+de canne de hockey. Aucun vert, aucun or, aucun rouge.
+```
+
+---
+
+## Planches 9 à 12 — Les fonds de zone
+
+Le parcours traverse quatre lieux — la lisière, la clairière, la montée, les
+hauteurs — et chacun a besoin de **deux** bandes d'horizon : une lointaine et une
+proche. C'est leur écart de vitesse au défilement qui creuse la scène ; une seule
+bande resterait un décor plat.
+
+Les deux bandes voyagent dans **une seule image**, l'une au-dessus de l'autre :
+générées séparément, elles n'auraient aucune raison de partager leur matière.
+
+### Réglages communs aux quatre
+
+```
+FORMAT
+Image de 2048 pixels de large sur 1024 de haut, divisée en DEUX MOITIES
+HORIZONTALES EGALES de 2048 × 512 :
+  — la moitié du HAUT contient la bande LOINTAINE ;
+  — la moitié du BAS contient la bande PROCHE.
+Les deux moitiés ne se touchent pas et ne partagent aucun élément : ce sont deux
+images indépendantes empilées. Aucune séparation dessinée entre elles, aucun
+trait, aucun cadre.
+
+Dans chaque moitié : la bande occupe le BAS de sa moitié, sa ligne de crête
+ondule dans le tiers supérieur, et tout ce qui est au-dessus de la crête est
+transparent (ou magenta pur #FF00FF si l'outil ne sait pas faire d'alpha).
+Le bord bas de chaque bande est plein et horizontal, coupé net.
+
+LA DIFFERENCE ENTRE LES DEUX
+La bande LOINTAINE est plus basse, plus pâle, moins contrastée et plus uniforme.
+La bande PROCHE est plus haute, un peu plus sombre, et sa ligne de crête est plus
+découpée. Aucune des deux ne montre de détail lisible.
+```
+
+### Planche 9 — La lisière
+
+```
+LES DEUX BANDES
+LOINTAINE : une masse de forêt d'un seul tenant, cimes de conifères serrées, très
+basse et très pâle, presque une frise. Aucun arbre ne se distingue.
+PROCHE : un MUR DE FORET DENSE. Les conifères sont serrés à se toucher, de
+hauteurs inégales, et l'on devine à leur pied des TRONCS — des verticales sombres
+et fines, régulièrement espacées, dont on ne voit que la partie basse. La neige
+pose des ourlets clairs sur le dessus des masses.
+C'est un sous-bois vu depuis sa lisière : dense, fermé, sans trouée.
+```
+
+### Planche 10 — La clairière
+
+```
+LES DEUX BANDES
+LOINTAINE : des COLLINES basses et rondes qui se chevauchent, sans arbres, très
+pâles. Une ligne de terrain, rien de plus.
+PROCHE : des ARBRES EPARS sur une pente douce — des conifères isolés ou par deux,
+largement séparés par du vide, de hauteurs très différentes. Entre eux, le sol
+enneigé remonte en bosses molles.
+C'est le contraire de la planche 9 : ça respire, le ciel passe partout entre les
+masses.
+```
+
+### Planche 11 — La montée
+
+```
+LES DEUX BANDES
+LOINTAINE : des PENTES ROCHEUSES en diagonale, arêtes anguleuses et cassées, sans
+végétation, pâles.
+PROCHE : une pente plus marquée, montant vers la droite, faite d'affleurements de
+ROCHE sombre et de plaques de neige. Quelques conifères RARES et PENCHES, courbés
+dans le sens de la pente, accrochés aux replats.
+C'est un terrain qui se casse et qui monte, pas une forêt.
+```
+
+### Planche 12 — Les hauteurs
+
+```
+LES DEUX BANDES
+LOINTAINE : des CRETES NUES et hautes, arêtes franches et anguleuses, sommets
+pâles, aucune végétation d'aucune sorte.
+PROCHE : des ARETES DE NEIGE — des croupes soufflées par le vent, longues,
+courbes et lisses, avec des corniches en surplomb sur leur bord. Quelques rochers
+noirs affleurent, rares et petits.
+AUCUN ARBRE, sur aucune des deux bandes. C'est au-dessus de la limite des arbres,
+et c'est tout le propos de cette zone.
+```
+
+---
+
+## Ce que le code attend, une fois les images rendues
+
+| Fichier | Devient | Où |
+|---|---|---|
+| `planche-7.png` | `traineau-gare`, `pere-noel`, `renne-debout`, `renne-repos`, `attelage` | `public/images/decor/` |
+| `planche-8.png` | `lac-gele` | `public/images/decor/` |
+| `planche-9.png` | `lisiere-loin`, `lisiere-pres` | `public/images/fonds/` |
+| `planche-10.png` | `clairiere-loin`, `clairiere-pres` | `public/images/fonds/` |
+| `planche-11.png` | `montee-loin`, `montee-pres` | `public/images/fonds/` |
+| `planche-12.png` | `hauteurs-loin`, `hauteurs-pres` | `public/images/fonds/` |
+
+Les planches 9 à 12 ne se découpent **pas** avec `npm run decoupe` : ce script
+cherche des couloirs de fond entre des objets, et une bande de paysage n'en a
+pas. Elles se coupent en deux moitiés égales, ce qui est une opération sans
+jugement — un script d'une dizaine de lignes, à écrire quand les images seront là
+et pas avant.
+
+## Le contrôle qui décide, pour les bandes
+
+Il n'est pas le même que pour les objets, et il est plus dur.
+
+Réduire la bande à **120 pixels de haut** — sa taille réelle — et la répéter trois
+fois côte à côte. Trois questions :
+
+1. **Voit-on la couture ?** Si oui, le raccord est raté et l'image est
+   inutilisable telle quelle : c'est le seul défaut de ce lot qu'aucun réglage de
+   code ne rattrape.
+2. **Reconnaît-on un élément d'une répétition à l'autre ?** Un rocher
+   caractéristique, un arbre plus haut que les autres. Si oui, il y a un point
+   focal là où il n'en faut aucun.
+3. **Distingue-t-on encore quelque chose ?** Si l'on identifie un arbre
+   individuellement à 120 pixels, la bande est trop détaillée pour un lointain —
+   et elle se battra avec les motifs du sentier au lieu de les porter.

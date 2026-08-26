@@ -38,13 +38,21 @@ export function Voile({
   dossier,
   couche,
   miroir,
+  couleur = 'var(--color-nuit)',
+  opacite,
 }: {
   nom: string;
   dossier: 'decor' | 'fonds';
   couche: Couche;
   miroir?: boolean;
+  /** La couleur du voile. Nuit par défaut — mais un voile de nuit assombrit sans
+   *  désaturer, et l'horizon a besoin des deux : on lui en superpose un second,
+   *  couleur givre, qui lave la saturation au lieu de baisser la valeur. */
+  couleur?: string;
+  /** Opacité imposée, quand la teinte de la couche ne convient pas. */
+  opacite?: number;
 }) {
-  const { teinte } = COUCHES[couche];
+  const teinte = opacite ?? COUCHES[couche].teinte;
   if (teinte <= 0) return null;
 
   const image = `url(/images/${dossier}/${nom}.webp)`;
@@ -53,7 +61,7 @@ export function Voile({
       aria-hidden
       className="pointer-events-none absolute inset-0"
       style={{
-        background: 'var(--color-nuit)',
+        background: couleur,
         opacity: teinte,
         maskImage: image,
         WebkitMaskImage: image,
@@ -92,10 +100,16 @@ export function Ombre({ largeur, couche }: { largeur: number; couche: Couche }) 
         // Le palier central n'est pas une coquetterie. Un dégradé qui part de 0,30
         // au centre pour tomber à zéro au bord ne vaut 0,30 qu'en un point : sa
         // moyenne est trois fois moindre, et l'ombre disparaît. Ce qu'on veut
-        // imiter est une ellipse **pleine** à 0,30 dont seul le bord est flou.
+        // imiter est une ellipse **pleine** dont seul le bord est flou.
+        //
+        // **Bleue, et non noire.** Sur le sol bordeaux, une ombre couleur nuit à
+        // quarante-deux centièmes se fondait. Sur de la neige, elle devenait la
+        // chose la plus sombre de l'écran — un trou sous chaque objet. Une ombre
+        // sur la neige n'est pas noire : c'est de la neige qui ne reçoit que le
+        // bleu du ciel. D'où le givre, et une opacité divisée par deux.
         background:
           'radial-gradient(closest-side,' +
-          ' rgba(11,18,32,.42) 0%, rgba(11,18,32,.34) 52%, rgba(11,18,32,0) 100%)',
+          ' rgba(90,116,152,.26) 0%, rgba(90,116,152,.2) 52%, rgba(90,116,152,0) 100%)',
       }}
     />
   );

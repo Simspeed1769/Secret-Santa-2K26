@@ -59,11 +59,18 @@ interface Bande {
 }
 
 /** Du plus loin au plus proche. L'ordre du tableau est l'ordre de peinture. */
+/** Hauteurs divisées par deux depuis que le sol est en neige.
+ *
+ *  Sur un sol bordeaux, une bande d'arbres haute et franche faisait le contraste
+ *  qui manquait. Sur de la neige pâle, la même bande devient un **mur** : elle
+ *  écrase l'horizon, et sa rencontre avec le sol pose une arête bleu contre
+ *  blanc que rien n'adoucit. Un lointain nocturne est bas et sourd ; s'il se
+ *  détache, c'est qu'il n'est plus lointain. */
 const BANDES: readonly Bande[] = [
-  { nom: 'montagnes', hauteur: 0.46, recul: 104, copies: 3 },
-  { nom: 'montagne', hauteur: 0.38, recul: 62, copies: 3 },
-  { nom: 'sapins-horizon', hauteur: 0.3, recul: 26, copies: 4 },
-  { nom: 'sapins-lointain', hauteur: 0.2, recul: 0, copies: 4 },
+  { nom: 'montagnes', hauteur: 0.23, recul: 52, copies: 3 },
+  { nom: 'montagne', hauteur: 0.19, recul: 31, copies: 3 },
+  { nom: 'sapins-horizon', hauteur: 0.15, recul: 13, copies: 4 },
+  { nom: 'sapins-lointain', hauteur: 0.1, recul: 0, copies: 4 },
 ];
 
 /** Hauteur du fondu vers le sol, en pixels. Le brief en demande quarante, et
@@ -87,6 +94,10 @@ const FONDU_CIEL = 0.34;
 /** Débordement latéral : la bande fait ce multiple de la colonne. */
 const DEBORDEMENT = 1.9;
 
+/** Largeur de référence pour la hauteur des bandes, en pixels. C'est la colonne
+ *  du design — tout est dessiné et jugé à cette échelle. */
+const REFERENCE = 480;
+
 /** Une bande d'horizon : un motif répété, fondu par le bas, teinté par un voile. */
 function BandeHorizon({
   bande,
@@ -100,15 +111,23 @@ function BandeHorizon({
   reduit: boolean;
 }) {
   const derive = useMotionValue(0);
-  const hauteurPx = bande.hauteur * colonne;
+  // La hauteur se mesure sur une **largeur de référence**, jamais sur celle de la
+  // fenêtre. Calée sur la fenêtre, la même bande faisait cent dix pixels sur un
+  // téléphone et trois cent trente sur un écran de bureau : le lointain y
+  // devenait un mur, et la maison une figurine posée devant. Un horizon ne
+  // grandit pas parce qu'on élargit la fenêtre — on en voit simplement plus.
+  const hauteurPx = bande.hauteur * Math.min(colonne, REFERENCE);
   const largeurTotale = colonne * DEBORDEMENT;
+  // Et le nombre de copies suit la largeur : quatre copies etirees sur deux mille
+  // sept cents pixels laissaient voir la repetition du motif.
+  const copies = Math.max(bande.copies, Math.ceil(largeurTotale / 300));
   const base = yHorizon - bande.recul;
   const haut = base - hauteurPx;
 
   // Les copies se chevauchent d'un sixième : sans recouvrement, deux dessins à
   // fond transparent laissent une fente de ciel entre eux, et la fente est une
   // arête de plus.
-  const pas = largeurTotale / (bande.copies - 0.85);
+  const pas = largeurTotale / (copies - 0.85);
   const largeurCopie = pas * 1.2;
 
   useEffect(() => {
@@ -141,7 +160,7 @@ function BandeHorizon({
         y: reduit ? 0 : derive,
       }}
     >
-      {Array.from({ length: bande.copies }, (_, i) => {
+      {Array.from({ length: copies }, (_, i) => {
         const hauteurCopie = largeurCopie / rapport(FONDS, bande.nom);
         return (
           <span
@@ -165,7 +184,13 @@ function BandeHorizon({
                 backgroundRepeat: 'no-repeat',
               }}
             />
+            {/* Deux voiles, et non un. Celui de nuit **assombrit** sans
+                désaturer : les sapins de fond restaient donc d'un bleu franc,
+                aussi saturé qu'un motif du premier plan, et l'œil les ramenait au
+                même plan. Le second lave la couleur vers le givre. C'est ce qui
+                distingue un lointain d'un objet peint en plus sombre. */}
             <Voile nom={bande.nom} dossier="fonds" couche="L0" />
+            <Voile nom={bande.nom} dossier="fonds" couche="L0" couleur="#8FA8C4" opacite={0.42} />
           </span>
         );
       })}
@@ -322,5 +347,49 @@ export default function Horizon({
         />
       ))}
     </div>
+  );
+}
+
+/** **La brume basse**, à la ligne d'horizon.
+ *
+ *  Un horizon net à minuit n'existe pas. La bande d'arbres rencontrait pourtant
+ *  le sol sur une arête franche — du bleu contre du blanc, tranchée au pixel —
+ *  et cette arête était la première chose que l'œil trouvait dans l'image.
+ *
+ *  Soixante pixels de brume la dissolvent. Elle est peinte **après le chalet**
+ *  dans l'ordre du calendrier, et c'est tout l'intérêt : la maison est ainsi
+ *  posée *dans* la brume au lieu d'être plaquée devant la bande. Un bâtiment
+ *  dont le pied est légèrement noyé est un bâtiment qui se tient à une distance ;
+ *  le même, découpé net, est une vignette collée sur un fond.
+ *
+ *  Aucune parallaxe : la brume appartient au sol, pas au ciel. */
+export function BrumeHorizon({
+  yHorizon,
+  largeurEcran,
+}: {
+  yHorizon: number;
+  largeurEcran: number;
+}) {
+  if (largeurEcran <= 0) return null;
+  const HAUTEUR = 60;
+  return (
+    <div
+      aria-hidden
+      className="pointer-events-none absolute left-1/2"
+      style={{
+        top: yHorizon - HAUTEUR * 0.62,
+        height: HAUTEUR,
+        width: largeurEcran,
+        marginLeft: -largeurEcran / 2,
+        // Transparente aux deux bouts : une brume qui commence quelque part est
+        // une bande, et l'on aurait remplacé une arête par deux.
+        background:
+          'linear-gradient(180deg,' +
+          ' rgba(200,208,220,0) 0%,' +
+          ' rgba(206,213,223,0.55) 46%,' +
+          ' rgba(214,218,224,0.28) 78%,' +
+          ' rgba(216,220,226,0) 100%)',
+      }}
+    />
   );
 }

@@ -15,12 +15,22 @@
  *  quand le numéro du jour augmente. Toutes les bornes calculées ici en tiennent
  *  compte, et c'est la source d'erreur numéro un dès qu'on y touche.
  *
- *  Les couleurs de sol sont relevées sur le fond réel de la page, qui va de
- *  #411222 en haut de fenêtre à #712326 en bas. Elles restent dans cette famille
- *  — de la neige de nuit sous un ciel rouge **est** bordeaux — mais elles sont
- *  moins saturées, parce que la neige l'est. Ce qui les distingue du ciel n'est
- *  pas leur teinte, c'est qu'elles défilent avec la page pendant que le ciel,
- *  lui, est fixé au viewport. */
+ *  ---
+ *
+ *  **Le sol est de la neige, et le bordeaux est monté au ciel.**
+ *
+ *  Une première version peignait le sol en bordeaux, au motif que de la neige de
+ *  nuit sous un ciel rouge est bordeaux. C'était vrai en théorie et faux à
+ *  l'écran : le sol se lisait comme de la **terre**, et les quarante motifs du
+ *  décor, eux, sont peints en blanc et bleu. Deux matières qui ne peuvent pas
+ *  cohabiter, d'où l'effet d'autocollants posés sur un fond — le défaut qu'on
+ *  poursuivait depuis le début, et dont la couleur du sol était la cause.
+ *
+ *  Le bordeaux ne vit donc plus que dans le ciel. Le sol est un dégradé
+ *  thermique resserré, du tiède près du foyer au froid sur les hauteurs, et il
+ *  ne passe **jamais** par le mauve. C'est le contraste entre un ciel nuit
+ *  bordeaux, une neige pâle et l'or des accents qui fait Noël — pas la quantité
+ *  de rouge. */
 
 export type Zone = 'lisiere' | 'clairiere' | 'montee' | 'hauteurs';
 
@@ -52,12 +62,8 @@ export const ZONES: readonly ReglagesZone[] = [
     nom: 'La lisière',
     du: 1,
     au: 6,
-    // La plus sombre et la plus chaude : le foyer est juste dessous.
-    // Les quatre teintes tiennent dans un intervalle etroit, et c'est voulu : un
-    // premier jeu de valeurs s'ecartait vers le mauve en montant, et l'on
-    // retrouvait exactement le defaut reproche aux montagnes. Ce qui distingue
-    // les zones n'est pas la couleur — c'est le relief, la densite et les objets.
-    sol: '#4E1C23',
+    // Neige tiede : le foyer est juste dessous, et il la rechauffe.
+    sol: '#D8CFC4',
     relief: 34,
     pente: 0,
     ecart: 138,
@@ -69,7 +75,7 @@ export const ZONES: readonly ReglagesZone[] = [
     nom: 'La clairière',
     du: 7,
     au: 12,
-    sol: '#57232C',
+    sol: '#CEC9C6',
     relief: 26,
     pente: 0,
     ecart: 178,
@@ -81,7 +87,7 @@ export const ZONES: readonly ReglagesZone[] = [
     nom: 'La montée',
     du: 13,
     au: 18,
-    sol: '#5A2833',
+    sol: '#C4C3C8',
     relief: 62,
     // Le sol se creuse : les congères y sont marquées et diagonales.
     pente: 46,
@@ -94,8 +100,8 @@ export const ZONES: readonly ReglagesZone[] = [
     nom: 'Les hauteurs',
     du: 19,
     au: 24,
-    // La plus claire et la plus froide : plus rien n'y protège de la nuit.
-    sol: '#5D2E3B',
+    // Neige froide : plus rien n'y protege de la nuit.
+    sol: '#A8B8CC',
     relief: 46,
     pente: 18,
     ecart: 240,
@@ -145,19 +151,27 @@ export function bornesZones(
   });
 }
 
-/** Éclaircir ou assombrir une couleur, en fraction de sa distance au blanc ou au
- *  noir. `melange('#57232A', 0.06)` éclaircit de six pour cent.
+/** Éclaircir ou assombrir une couleur du sol, en fraction. Cinq pour cent au
+ *  plus : c'est le **chevauchement** qui crée le modelé, pas le contraste —
+ *  au-delà, on ne lit plus des congères mais des rayures.
  *
- *  Sert aux congères : le brief fixe leur écart au sol à six pour cent de
- *  luminosité, jamais plus. C'est le **chevauchement** qui crée le modelé, pas
- *  le contraste — au-delà, on ne lit plus des congères mais des rayures. */
+ *  **Le creux tire vers le bleu, pas vers le noir.** Assombrir une neige vers le
+ *  noir donne de la neige sale. Un creux dans la neige ne reçoit plus la lumière
+ *  chaude du bas, seulement le bleu du ciel : il est donc plus sombre *et* plus
+ *  froid. C'est ce virage de teinte, bien plus que les cinq pour cent de
+ *  luminosité, qui fait qu'on lit un relief. */
+const CREUX = [0x5a, 0x74, 0x98];
+const CRETE = [0xff, 0xff, 0xff];
+
 export function melange(hex: string, ecart: number): string {
   const n = parseInt(hex.slice(1), 16);
-  const cible = ecart >= 0 ? 255 : 0;
+  const cible = ecart >= 0 ? CRETE : CREUX;
   const k = Math.abs(ecart);
-  const canal = (decalage: number) => {
+  const canal = (decalage: number, i: number) => {
     const v = (n >> decalage) & 0xff;
-    return Math.round(v + (cible - v) * k);
+    return Math.round(v + (cible[i] - v) * k);
   };
-  return `#${[canal(16), canal(8), canal(0)].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
+  return `#${[canal(16, 0), canal(8, 1), canal(0, 2)]
+    .map((v) => v.toString(16).padStart(2, '0'))
+    .join('')}`;
 }

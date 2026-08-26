@@ -146,3 +146,134 @@ Deux façons de trancher, dans l'ordre de préférence :
 
 Si le choix n'est pas tranché avant de lancer les planches, générer la **planche 6
 en premier** : c'est elle qui donnera la réponse en image.
+
+---
+
+# Deuxième bloc — les bandes de paysage
+
+Les planches 9 à 12 ne contiennent pas d'objets. Ce sont des **bandes de
+paysage** : des morceaux d'horizon qui se répètent bord à bord sur toute la
+largeur de l'écran, derrière le sentier. Presque tout le premier bloc leur est
+inapplicable, et le lui appliquer quand même donnerait des vignettes détourées
+posées côte à côte — exactement la « collection d'objets » que ces planches
+existent pour remplacer.
+
+Quatre différences, et elles sont toutes structurelles.
+
+**Elles n'ont pas de marge.** Un objet a besoin de vide autour de lui ; une bande
+doit au contraire toucher ses deux bords latéraux, et son motif doit s'y
+raccorder. Le bord droit continue le bord gauche.
+
+**Elles n'ont pas de fond magenta.** Le magenta sert à détourer un objet posé
+dessus. Ici, tout ce qui est au-dessus de la ligne de crête est du ciel, et le
+ciel est peint par le code — il doit donc être vraiment transparent.
+
+**Elles n'ont pas de perspective d'objet.** On ne les voit pas « de face avec une
+légère plongée » : on les voit de loin, à hauteur d'œil, comme on voit une ligne
+d'arbres à un kilomètre.
+
+**Elles n'ont aucun détail lisible.** C'est la clause la plus contre-intuitive à
+donner à un modèle génératif, qui cherchera toujours à bien faire un arbre. Un
+lointain dont on distingue les branches n'est plus un lointain : il revient au
+premier plan et écrase la scène.
+
+## Le bloc — à copier tel quel pour les planches 9 à 12
+
+```
+CONTEXTE
+Cette image est une bande d'horizon lointain pour un calendrier de l'Avent web.
+Elle se répète horizontalement, bord à bord, derrière un sentier de neige. Elle
+est vue de très loin, à hauteur d'œil, la nuit. Elle occupe une bande basse en
+travers de l'écran, haute de 60 à 120 pixels seulement à l'affichage.
+
+TECHNIQUE
+Peinture d'illustration, formes pleines et masses simplifiées. Silhouettes
+douces, aucun contour, aucun trait d'encre. Grain de papier très fin.
+PAS de rendu 3D, pas de photoréalisme, pas d'aplat vectoriel, pas de flat design.
+
+AUCUN DÉTAIL LISIBLE INDIVIDUELLEMENT — c'est la clause la plus importante.
+On ne doit distinguer ni une branche, ni une aiguille, ni une pierre, ni une
+texture d'écorce. Tout se lit en MASSES : une forêt est une masse dentelée, une
+crête est une masse anguleuse. Peindre comme si l'image était vue à travers un
+kilomètre d'air froid. Si un élément attire l'œil isolément, l'image est ratée.
+
+PALETTE — bleu nuit désaturé, rien d'autre
+  nuit #0B1220 · givre #8FA8C4 · neige #F7F4EF
+Uniquement des mélanges de ces trois valeurs. Très peu de contraste : l'écart
+entre le plus sombre et le plus clair de la bande doit rester faible, comme un
+lointain vu de nuit. Fortement DÉSATURÉ — presque gris-bleu, jamais un bleu franc.
+AUCUN VERT, aucun rouge, aucun or, aucun brun, aucun violet, aucun turquoise.
+
+LUMIÈRE
+Aucune source lumineuse dans l'image. Aucune lune, aucune étoile, aucun halo,
+aucun rayon, aucun reflet. Le ciel et la lumière sont ajoutés par le code.
+La neige des sommets et des cimes est simplement plus claire que la masse, sans
+éclat.
+
+RACCORD — impératif
+Le motif se répète horizontalement : le bord DROIT de l'image doit continuer
+exactement le bord GAUCHE, sans couture visible. Aucun élément ne doit être
+centré ni servir de point focal — pas de sommet dominant au milieu, pas de
+composition. Une bande d'horizon n'a pas de sujet.
+
+FOND ET CADRAGE
+Fond entièrement TRANSPARENT au-dessus de la ligne de crête. Aucun ciel peint,
+aucun dégradé de fond, aucune couleur derrière les silhouettes.
+La bande touche les deux bords latéraux de l'image, et son bord bas est
+horizontal et plein — c'est le code qui le fond dans la neige.
+Aucun texte, aucun chiffre, aucun logo, aucune signature, aucun filigrane.
+```
+
+> **Si l'outil ne sait pas produire de transparence** — c'est le cas de la
+> plupart : peindre le ciel en magenta pur `#FF00FF`, uniquement au-dessus de la
+> ligne de crête. Le détourage est le même que pour les objets, et la formule de
+> `scripts/decouper-planche.mjs` ne confond le magenta avec aucune couleur de la
+> palette.
+
+---
+
+# Troisième bloc — les silhouettes
+
+La planche 7 ne contient ni objets peints ni bandes de paysage, mais des
+**silhouettes** : le traîneau et ses rennes, qui se détachent sur le ciel ou sur
+la neige. Elles obéissent à une règle que les deux autres blocs interdisent — un
+liseré de lumière — et c'est justement elle qui les fait exister.
+
+Une silhouette entièrement noire est un **trou** dans l'image : l'œil la lit
+comme une absence, pas comme un objet. Le liseré chaud sur le contour supérieur
+lui rend son volume et sa matière, et il suffit d'un fil.
+
+## Le bloc — à copier tel quel pour la planche 7
+
+```
+CONTEXTE
+Ces silhouettes décorent un calendrier de l'Avent web. Elles se détachent tantôt
+sur un ciel bordeaux sombre, tantôt sur de la neige pâle : elles doivent donc se
+lire dans les deux cas, par leur forme seule. Vues petites, 90 à 190 pixels de
+large.
+
+TECHNIQUE
+Silhouettes pleines, vues STRICTEMENT DE PROFIL, tournées vers la droite.
+Contour net et dessiné, formes simplifiées et généreuses, aucun détail intérieur
+autre que ceux décrits ci-dessous. Aucun visage, aucun trait de visage, aucun
+œil, aucune bouche — jamais, sous aucune forme.
+
+COULEUR — deux valeurs, pas une
+Le corps de la silhouette est un BORDEAUX TRÈS SOMBRE #3A1012, uni. PAS DE NOIR :
+une silhouette noire se lit comme un trou dans l'image, pas comme un objet.
+Le contour SUPÉRIEUR seulement porte un liseré de lumière chaude or #D4AF6A,
+fin et régulier, épais de 2 à 3 pour cent de la hauteur de l'objet. Il court sur
+le dessus des formes — dos, épaules, croupe, bois du renne, dossier du traîneau —
+et s'interrompt sous elles. C'est ce liseré qui fait lire une silhouette.
+Aucune autre couleur. Aucun dégradé dans le corps.
+
+LUMIÈRE
+Rien d'autre que le liseré. Aucun halo, aucune lueur, aucune ombre portée, aucun
+reflet, aucun bloom.
+
+CADRAGE ET FICHIER
+Fond magenta pur #FF00FF, parfaitement uni. Marge d'au moins 15 % autour de
+chaque silhouette. Aucun élément ne touche un bord.
+Généré à trois fois la taille d'affichage, à la plus haute résolution disponible.
+Aucun texte, aucun chiffre, aucun logo, aucune signature, aucun filigrane.
+```

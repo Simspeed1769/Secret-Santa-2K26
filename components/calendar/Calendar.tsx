@@ -8,7 +8,7 @@ import Guirlande from '@/components/calendar/Guirlande';
 import Ruban from '@/components/calendar/Ruban';
 import Motifs from '@/components/calendar/Motifs';
 import Chalet from '@/components/calendar/Chalet';
-import Horizon from '@/components/calendar/Horizon';
+import Horizon, { BrumeHorizon } from '@/components/calendar/Horizon';
 import Sol from '@/components/calendar/Sol';
 import TraineauGare from '@/components/calendar/TraineauGare';
 import LogoBonnet from '@/components/accueil/LogoBonnet';
@@ -380,16 +380,35 @@ export default function Calendar() {
         aria-hidden
         className="pointer-events-none fixed inset-0 -z-10"
         style={{
+          // **Le ciel, et le seul endroit ou vit le bordeaux.**
+          // Il descend de la nuit au bordeaux, sans jamais s'eclaircir : la
+          // version precedente virait au rouge vif en bas, ce qui n'avait de sens
+          // que tant que le sol etait bordeaux lui aussi. Le sol etant desormais
+          // de la neige, un ciel qui s'allume en bas viendrait concurrencer le
+          // seul endroit chaud de la scene, qui est le foyer.
+          //
+          // Sept arretes plutot que quatre : a quatre, le saut de 0,55 a 0,78
+          // entre le sommet et le tiers se lisait comme une ligne horizontale en
+          // travers du ciel. Un degrade a peu d'arretes n'est pas plus doux, il
+          // est plus abrupt entre elles.
           background:
-            'linear-gradient(180deg, rgba(58,14,32,0.55) 0%, rgba(92,20,40,0.78) 34%, rgba(124,28,44,0.80) 68%, rgba(150,44,44,0.72) 100%)',
+            'linear-gradient(180deg,' +
+            ' rgba(20,12,26,0.92) 0%,' +
+            ' rgba(38,12,30,0.90) 18%,' +
+            ' rgba(58,14,32,0.88) 36%,' +
+            ' rgba(78,18,36,0.86) 54%,' +
+            ' rgba(96,22,40,0.84) 72%,' +
+            ' rgba(110,26,42,0.82) 88%,' +
+            ' rgba(118,30,44,0.80) 100%)',
         }}
       />
 
-      <div
-        aria-hidden
-        className="pointer-events-none fixed inset-x-0 top-0 z-20 h-24"
-        style={{ background: 'linear-gradient(180deg, rgba(46,10,24,0.94) 0%, rgba(46,10,24,0.58) 45%, transparent 100%)' }}
-      />
+      {/* Il y avait ici un voile bordeaux fixe de quatre-vingt-seize pixels, pose
+          en haut du viewport pour que l'en-tete reste lisible sur le sentier. Sur
+          un sol bordeaux il ne se voyait pas ; sur de la neige, c'etait un bandeau
+          de boue en travers du paysage, present sur **tous** les ecrans alors que
+          l'en-tete, lui, n'existe qu'en haut de page. Retire : le titre se detache
+          deja du ciel, et le bouton de son porte son propre verre. */}
 
       <div className="relative z-10">
         <Colonne className="pb-2 pt-[calc(env(safe-area-inset-top,0px)+1.75rem)]">
@@ -525,6 +544,12 @@ export default function Calendar() {
               y={trail.yChalet}
               taille={trail.tailleChalet}
             />
+          )}
+
+          {/* La brume basse, **apres** le chalet : la maison est posee dedans, et
+              non plaquee devant la bande d'arbres. */}
+          {trail && (
+            <BrumeHorizon yHorizon={trail.yHorizon} largeurEcran={largeurEcran} />
           )}
 
           {/* Le traineau, gare dans la neige a cote du chalet. Il est la des le

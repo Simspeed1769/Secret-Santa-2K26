@@ -1,0 +1,77 @@
+CONTEXTE
+Ces silhouettes décorent un calendrier de l'Avent web. Elles se détachent tantôt
+sur un ciel bordeaux sombre, tantôt sur de la neige pâle : elles doivent donc se
+lire dans les deux cas, par leur forme seule. Vues petites, 90 à 190 pixels de
+large.
+
+TECHNIQUE
+Silhouettes pleines, vues STRICTEMENT DE PROFIL, tournées vers la droite.
+Contour net et dessiné, formes simplifiées et généreuses, aucun détail intérieur
+autre que ceux décrits ci-dessous. Aucun visage, aucun trait de visage, aucun
+œil, aucune bouche — jamais, sous aucune forme.
+
+COULEUR — deux valeurs, pas une
+Le corps de la silhouette est un BORDEAUX TRÈS SOMBRE #3A1012, uni. PAS DE NOIR :
+une silhouette noire se lit comme un trou dans l'image, pas comme un objet.
+Le contour SUPÉRIEUR seulement porte un liseré de lumière chaude or #D4AF6A,
+fin et régulier, épais de 2 à 3 pour cent de la hauteur de l'objet. Il court sur
+le dessus des formes — dos, épaules, croupe, bois du renne, dossier du traîneau —
+et s'interrompt sous elles. C'est ce liseré qui fait lire une silhouette.
+Aucune autre couleur. Aucun dégradé dans le corps.
+
+LUMIÈRE
+Rien d'autre que le liseré. Aucun halo, aucune lueur, aucune ombre portée, aucun
+reflet, aucun bloom.
+
+CADRAGE ET FICHIER
+Fond magenta pur #FF00FF, parfaitement uni. Marge d'au moins 15 % autour de
+chaque silhouette. Aucun élément ne touche un bord.
+Généré à trois fois la taille d'affichage, à la plus haute résolution disponible.
+Aucun texte, aucun chiffre, aucun logo, aucune signature, aucun filigrane.
+
+MISE EN PLANCHE
+Une seule image contenant 5 silhouettes, disposées en grille de 3 colonnes sur
+2 rangées — la dernière case, en bas à droite, reste vide et entièrement magenta.
+Chaque silhouette est centrée dans sa case, entière, sans toucher la case voisine
+ni le bord de l'image. Aucune ne se chevauche. Aucune bordure, aucun cadre,
+aucune numérotation.
+
+LES SILHOUETTES, dans l'ordre de lecture
+
+1. UN TRAINEAU DE PERE NOEL VIDE, A L'ARRET, vu de profil, tourné vers la droite.
+   Coque haute et incurvée à l'arrière, plancher qui file vers l'avant, patin
+   d'une seule courbe se terminant par une volute enroulée. Une grosse hotte
+   ronde calée contre le dossier. Personne dedans. Posé au sol, à plat.
+   Liseré or sur le dessus du dossier, de la hotte et de la volute du patin.
+
+2. LE PERE NOEL ASSIS, DE PROFIL, tourné vers la droite, silhouette seule sans
+   traîneau. Dos rond, épaules basses, bonnet à longue pointe retombante finie
+   par un pompon rond. AUCUN VISAGE : la tête est une forme pleine, sans oeil,
+   sans nez, sans barbe dessinée — la barbe est une masse arrondie sous le
+   menton, du même bordeaux que le reste. Il est légèrement penché en avant.
+   Liseré or sur le dessus de l'épaule, du bonnet et du pompon.
+
+3. UN RENNE DEBOUT, IMMOBILE, de profil, tourné vers la droite. Les QUATRE PATTES
+   POSEES AU SOL, bien écartées, aucune patte levée ni pliée. Tête horizontale,
+   museau vers l'avant. Bois ramifiés simples, cinq à six pointes par bois, sans
+   entrelacs. Corps trapu, croupe ronde, queue courte.
+   Liseré or sur le dessus du dos, de la croupe, de la nuque et des bois.
+
+4. UN RENNE DETELE AU REPOS, de profil, tourné vers la droite, tête BAISSEE vers
+   le sol comme s'il fouillait la neige. Quatre pattes posées. Même corps, mêmes
+   bois que le précédent — c'est le même animal dans une autre attitude, et cela
+   doit se voir.
+   Liseré or sur le dessus de l'encolure tendue vers le bas et sur les bois.
+
+5. UN ATTELAGE EN VOL, de profil, tourné vers la droite : le traîneau chargé, un
+   conducteur assis DE DOS dedans, et DEUX RENNES au galop devant, reliés au
+   traîneau par deux guides tendues. Les rennes sont au grand galop, pattes
+   avant tendues vers l'avant, pattes arrière tendues vers l'arrière, corps
+   allongé — une silhouette de vol, pas de course. L'ensemble est légèrement
+   incliné, l'avant plus haut que l'arrière.
+   Liseré or sur le dessus des deux rennes, du dossier et des épaules du
+   conducteur.
+
+RAPPEL IMPERATIF
+Corps en bordeaux très sombre #3A1012, jamais en noir. Liseré or #D4AF6A sur le
+contour SUPERIEUR uniquement. Aucun visage nulle part.

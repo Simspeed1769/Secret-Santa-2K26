@@ -128,7 +128,13 @@ export default function Sol({
   const reduit = useMouvementReduit();
 
   const dessin = useMemo(() => {
-    const hautSol = yHorizon;
+    // Le sol **remonte** de soixante-dix pixels au-dessus de la ligne d'horizon.
+    // Le fondu bas de la bande d'arbres est transparent sur ses quarante derniers
+    // pixels ; si le sol commence exactement à la ligne, c'est le ciel bordeaux
+    // qui transparaît dans ce fondu, et l'on retrouve un liseré rose en travers
+    // de tout l'écran. Ce débordement passe derrière les arbres et la brume : il
+    // ne se voit jamais, il bouche seulement le trou.
+    const hautSol = yHorizon - 70;
     const hauteurSol = Math.max(1, hauteur - hautSol);
     const ordonnee = (jour: number) => positions.find((p) => p.day === jour)?.y;
     const bornes = bornesZones(ordonnee, yHorizon, hauteur);
@@ -155,21 +161,31 @@ export default function Sol({
       const z = zoneDe(bornes, y);
       // Six pour cent au plus, et le signe alterne : une bande éclairée, une
       // bande dans l'ombre, comme le relief le veut.
-      const ecart = (i % 2 === 0 ? 1 : -1) * (0.028 + alea() * 0.032);
+      // Les crêtes montent peu, les creux descendent plus : la neige éclairée
+      // sature vite au blanc, l'ombre a plus de course devant elle.
+      const ecart = i % 2 === 0 ? 0.03 + alea() * 0.03 : -(0.06 + alea() * 0.06);
+      // La hauteur de la bande, et non le bas du parcours. Deux fois l'amplitude
+      // de la crête plus un corps : assez pour que la congère ait une épaisseur,
+      // assez peu pour que la suivante l'efface.
+      const epaisseur = z.relief * 2 + 150 + alea() * 90;
       return {
-        d: creteCongere(y - hautSol, z.relief, z.pente, hauteurSol + 40, alea),
+        d: creteCongere(y - hautSol, z.relief, z.pente, y - hautSol + epaisseur, alea),
         couleur: melange(z.sol, ecart),
         // La crête ne doit pas être un trait. Remplie d'un aplat, une bande pose
         // une ligne de niveau en travers de tout l'écran — on lisait une carte
         // d'état-major, pas de la neige. Le remplissage part donc de rien à la
-        // crête et n'atteint sa valeur que cent quarante pixels plus bas : le
-        // bord haut se dissout, le corps de la congère reste.
+        // crête, atteint sa valeur un peu plus bas, et repart vers rien.
         haut: y - hautSol - z.relief,
-        creux: y - hautSol + z.relief + 140,
+        milieu: y - hautSol + z.relief + 30,
+        bas: y - hautSol + epaisseur,
       };
     });
 
-    /* --- le lac gelé de la clairière ------------------------------------- */
+    /* --- le lac gelé de la clairière -------------------------------------
+       Retiré du rendu en attendant sa planche peinte : tracé en code, il se
+       lisait comme une rayure claire posée sur la neige, et sur un sol pâle il
+       n'avait même plus le contraste qui le sauvait sur le bordeaux. Le calcul
+       reste — la planche viendra s'y poser. */
     const clairiere = bornes.find((z) => z.cle === 'clairiere');
     const lac = clairiere
       ? {
@@ -201,8 +217,11 @@ export default function Sol({
         points.push({
           x: x * 100,
           y: ((y - hautSol) / hauteurSol) * 100,
-          taille: 1.5 + alea() * 2.5,
-          opacite: 0.1 + alea() * 0.15,
+          taille: 1.2 + alea() * 1.8,
+          // Sur le sol bordeaux, un point blanc à un dixième se voyait. Sur de la
+          // neige pâle il n'existe plus : c'est le **cristal** qui brille, et un
+          // cristal est plus clair que la neige qui l'entoure, pas plus blanc.
+          opacite: 0.34 + alea() * 0.3,
           duree: 3.5 + alea() * 5,
           retard: alea() * 6,
         });
@@ -215,20 +234,25 @@ export default function Sol({
     const traces = [0.28, 0.68].map((frac) => {
       const y = hautSol + frac * hauteurSol;
       const versLaDroite = alea() < 0.5;
-      const pas = Array.from({ length: 14 }, (_, i) => ({
+      // La pente de la marche, en pourcentage de hauteur par pourcentage de
+      // largeur : c'est elle qui donne l'angle des ovales. Une empreinte
+      // perpendiculaire au sens de la marche se lit comme une tache.
+      const montee = 7 / hauteurSol / (1 / 14 / 1);
+      const angle = (Math.atan2(montee, versLaDroite ? 1 : -1) * 180) / Math.PI;
+      return Array.from({ length: 14 }, (_, i) => ({
         x: (versLaDroite ? i / 14 : 1 - i / 14) * 100,
         y: ((y - hautSol + i * 7 + (i % 2 === 0 ? 0 : 5)) / hauteurSol) * 100,
-        gauche: i % 2 === 0,
+        angle,
       }));
-      return pas;
     });
 
-    return { fond, congeres, lac, points, traces, hautSol, hauteurSol };
+    void lac;
+    return { fond, congeres, points, traces, hautSol, hauteurSol };
   }, [positions, yHorizon, hauteur]);
 
   if (hauteur <= 0 || largeurEcran <= 0) return null;
 
-  const { fond, congeres, lac, points, traces, hautSol, hauteurSol } = dessin;
+  const { fond, congeres, points, traces, hautSol, hauteurSol } = dessin;
 
   return (
     <div
@@ -261,10 +285,18 @@ export default function Sol({
               x1="0"
               y1={c.haut}
               x2="0"
-              y2={c.creux}
+              y2={c.bas}
             >
+              {/* Transparente aux deux bouts : une bande qui commence ou finit
+                  quelque part pose un bord, et un bord sur de la neige est une
+                  rayure. */}
               <stop offset="0%" stopColor={c.couleur} stopOpacity="0" />
-              <stop offset="100%" stopColor={c.couleur} stopOpacity="1" />
+              <stop
+                offset={`${Math.max(6, Math.min(58, ((c.milieu - c.haut) / (c.bas - c.haut)) * 100)).toFixed(0)}%`}
+                stopColor={c.couleur}
+                stopOpacity="1"
+              />
+              <stop offset="100%" stopColor={c.couleur} stopOpacity="0" />
             </linearGradient>
           ))}
         </defs>
@@ -272,81 +304,69 @@ export default function Sol({
           <path key={i} d={c.d} fill={`url(#congere-${i})`} />
         ))}
 
-        {lac && (
-          <g>
-            {/* Le lac gelé : plus clair, et légèrement réfléchissant vers le haut
-                — la glace renvoie le ciel, pas le sol. */}
-            <ellipse cx={REPERE / 2} cy={lac.cy} rx={lac.rx} ry={lac.ry} fill={lac.couleur} />
-            <ellipse
-              cx={REPERE / 2}
-              cy={lac.cy - lac.ry * 0.34}
-              rx={lac.rx * 0.82}
-              ry={lac.ry * 0.42}
-              fill="#8FA8C4"
-              opacity={0.07}
-            />
-            {lac.craquelures.map((c, i) => (
-              <line
-                key={i}
-                x1={c.x1}
-                y1={lac.cy + c.y1}
-                x2={c.x2}
-                y2={lac.cy + c.y2}
-                stroke="#F7F4EF"
-                strokeOpacity={0.09}
-                strokeWidth={1.4}
-              />
-            ))}
-          </g>
-        )}
+        {/* Le lac gelé attend sa planche peinte. Tracé en code — une ellipse
+            plus claire et quelques traits — il se lisait comme une **rayure**
+            posée sur la neige, et non comme une surface de glace. Sa géométrie
+            est calculée juste au-dessus et prête à recevoir le dessin. */}
       </svg>
 
-      {/* La lumière du chemin. Elle est dans le repère de la **colonne**, pas de
-          l'écran : le ruban y vit, et lui seul.
+      {/* **La lumière du chemin, en un seul dégradé.**
 
-          Mais le **cadre** est plus large que la colonne de toute la portée du
-          halo. À la largeur exacte de la colonne, le tracé le plus épais — deux
-          cent quarante pixels — débordait et se faisait rogner par le SVG
-          lui-même : sur un écran large on lisait une bande claire à arêtes
-          verticales franches au milieu du sol, exactement le défaut qu'on venait
-          de corriger sur l'horizon. Le tracé garde ses coordonnées de colonne ;
-          c'est le cadre qui s'élargit autour. */}
+          Les passes successives étaient une erreur, et il a fallu deux essais pour
+          l'admettre : trois passes donnaient trois arcs concentriques, sept en
+          donnaient sept. Un empilement de tracés opaques produit toujours des
+          bords, quel qu'en soit le nombre — on lisait des cernes d'oignon le long
+          du chemin, et c'était la première chose qu'on voyait.
+
+          Un flou gaussien est le seul dégradé qui soit **perpendiculaire au tracé
+          en tout point**, y compris dans les virages, et il n'a par construction
+          aucune frontière. C'est donc lui qu'il fallait, et le vrai problème
+          n'était pas le principe mais le coût : une couche floutée de sept cents
+          pixels sur trois mille cinq cents, à densité double, réserve quarante
+          mégaoctets.
+
+          D'où le tiers d'échelle. On dessine dans une boîte trois fois plus
+          petite, on floute d'un rayon trois fois moindre, et l'on agrandit par
+          transformation. La mémoire tombe d'un facteur neuf, et l'agrandissement
+          d'une couche déjà floue n'ajoute rien d'autre que du lissage — ce qui
+          est exactement ce qu'on cherche. */}
       {path && (
-        <svg
-          className="absolute top-0 left-1/2 h-full"
+        <div
+          className="absolute top-0 left-1/2 origin-top-left"
           style={{
-            width: largeurColonne + PORTEE_HALO * 2,
+            width: (largeurColonne + PORTEE_HALO * 2) / 3,
+            height: hauteurSol / 3,
             marginLeft: -(largeurColonne + PORTEE_HALO * 2) / 2,
+            transform: 'scale(3)',
+            filter: `blur(${Math.round(PORTEE_HALO / 3 / 1.6)}px)`,
           }}
-          viewBox={`${-PORTEE_HALO} ${hautSol} ${largeurColonne + PORTEE_HALO * 2} ${hauteurSol}`}
-          preserveAspectRatio="none"
         >
-          {/* Sept passes, pas trois. À trois, chaque tracé posait son propre bord
-              et l'on voyait trois arcs concentriques suivre le chemin — un
-              escalier, là où il faut une décroissance. Sept passes d'opacité
-              faible chacune s'additionnent en une pente que l'œil ne décompose
-              plus, pour un coût qui reste très inférieur à celui d'un flou sur
-              une couche de trois mille sept cents pixels de haut. */}
-          {Array.from({ length: 7 }, (_, i) => {
-            const t = 1 - i / 7;
-            return (
-              <path
-                key={i}
-                d={path}
-                fill="none"
-                stroke="#F0DCC0"
-                strokeOpacity={0.022}
-                strokeWidth={PORTEE_HALO * 2 * t}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            );
-          })}
-        </svg>
+          <svg
+            className="h-full w-full"
+            viewBox={`${-PORTEE_HALO} ${hautSol} ${largeurColonne + PORTEE_HALO * 2} ${hauteurSol}`}
+            preserveAspectRatio="none"
+          >
+            <path
+              d={path}
+              fill="none"
+              stroke="#F0C480"
+              strokeOpacity={0.12}
+              strokeWidth={PORTEE_HALO * 0.72}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </div>
       )}
 
       {/* Les traces. Très discrètes : on ne doit pas les remarquer, on doit
-          remarquer que le sol a été foulé. */}
+          remarquer que le sol a été foulé.
+
+          Sur le sol bordeaux elles étaient sombres, et sur de la neige une
+          empreinte sombre devient une **tache** — une empreinte dans la neige
+          n'est pas un trou noir, c'est un creux à peine plus bleu que le reste.
+          D'où le bleu de givre à huit centièmes, et l'orientation dans le sens de
+          la marche : un ovale posé en travers du pas se lit comme une salissure. */}
       <svg
         viewBox="0 0 100 100"
         preserveAspectRatio="none"
@@ -358,10 +378,11 @@ export default function Sol({
               key={`${i}-${j}`}
               cx={p.x}
               cy={p.y}
-              rx={0.55}
-              ry={0.14}
-              fill="#0B1220"
-              opacity={0.16}
+              rx={0.62}
+              ry={0.13}
+              fill="#8FA8C4"
+              opacity={0.08}
+              transform={`rotate(${p.angle.toFixed(1)} ${p.x.toFixed(2)} ${p.y.toFixed(2)})`}
             />
           )),
         )}

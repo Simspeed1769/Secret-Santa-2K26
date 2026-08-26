@@ -1,0 +1,69 @@
+CONTEXTE
+Cette image est une bande d'horizon lointain pour un calendrier de l'Avent web.
+Elle se répète horizontalement, bord à bord, derrière un sentier de neige. Elle
+est vue de très loin, à hauteur d'œil, la nuit. Elle occupe une bande basse en
+travers de l'écran, haute de 60 à 120 pixels seulement à l'affichage.
+
+TECHNIQUE
+Peinture d'illustration, formes pleines et masses simplifiées. Silhouettes
+douces, aucun contour, aucun trait d'encre. Grain de papier très fin.
+PAS de rendu 3D, pas de photoréalisme, pas d'aplat vectoriel, pas de flat design.
+
+AUCUN DÉTAIL LISIBLE INDIVIDUELLEMENT — c'est la clause la plus importante.
+On ne doit distinguer ni une branche, ni une aiguille, ni une pierre, ni une
+texture d'écorce. Tout se lit en MASSES : une forêt est une masse dentelée, une
+crête est une masse anguleuse. Peindre comme si l'image était vue à travers un
+kilomètre d'air froid. Si un élément attire l'œil isolément, l'image est ratée.
+
+PALETTE — bleu nuit désaturé, rien d'autre
+  nuit #0B1220 · givre #8FA8C4 · neige #F7F4EF
+Uniquement des mélanges de ces trois valeurs. Très peu de contraste : l'écart
+entre le plus sombre et le plus clair de la bande doit rester faible, comme un
+lointain vu de nuit. Fortement DÉSATURÉ — presque gris-bleu, jamais un bleu franc.
+AUCUN VERT, aucun rouge, aucun or, aucun brun, aucun violet, aucun turquoise.
+
+LUMIÈRE
+Aucune source lumineuse dans l'image. Aucune lune, aucune étoile, aucun halo,
+aucun rayon, aucun reflet. Le ciel et la lumière sont ajoutés par le code.
+La neige des sommets et des cimes est simplement plus claire que la masse, sans
+éclat.
+
+RACCORD — impératif
+Le motif se répète horizontalement : le bord DROIT de l'image doit continuer
+exactement le bord GAUCHE, sans couture visible. Aucun élément ne doit être
+centré ni servir de point focal — pas de sommet dominant au milieu, pas de
+composition. Une bande d'horizon n'a pas de sujet.
+
+FOND ET CADRAGE
+Fond entièrement TRANSPARENT au-dessus de la ligne de crête. Aucun ciel peint,
+aucun dégradé de fond, aucune couleur derrière les silhouettes.
+La bande touche les deux bords latéraux de l'image, et son bord bas est
+horizontal et plein — c'est le code qui le fond dans la neige.
+Aucun texte, aucun chiffre, aucun logo, aucune signature, aucun filigrane.
+
+FORMAT
+Image de 2048 pixels de large sur 1024 de haut, divisée en DEUX MOITIES
+HORIZONTALES EGALES de 2048 × 512 :
+  — la moitié du HAUT contient la bande LOINTAINE ;
+  — la moitié du BAS contient la bande PROCHE.
+Les deux moitiés ne se touchent pas et ne partagent aucun élément : ce sont deux
+images indépendantes empilées. Aucune séparation dessinée entre elles, aucun
+trait, aucun cadre.
+
+Dans chaque moitié : la bande occupe le BAS de sa moitié, sa ligne de crête
+ondule dans le tiers supérieur, et tout ce qui est au-dessus de la crête est
+transparent (ou magenta pur #FF00FF si l'outil ne sait pas faire d'alpha).
+Le bord bas de chaque bande est plein et horizontal, coupé net.
+
+LA DIFFERENCE ENTRE LES DEUX
+La bande LOINTAINE est plus basse, plus pâle, moins contrastée et plus uniforme.
+La bande PROCHE est plus haute, un peu plus sombre, et sa ligne de crête est plus
+découpée. Aucune des deux ne montre de détail lisible.
+
+LES DEUX BANDES
+LOINTAINE : des PENTES ROCHEUSES en diagonale, arêtes anguleuses et cassées, sans
+végétation, pâles.
+PROCHE : une pente plus marquée, montant vers la droite, faite d'affleurements de
+ROCHE sombre et de plaques de neige. Quelques conifères RARES et PENCHES, courbés
+dans le sens de la pente, accrochés aux replats.
+C'est un terrain qui se casse et qui monte, pas une forêt.
